@@ -1,0 +1,28 @@
+package br.com.estoque.domain.inventory;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/** Immutable business event. Corrections are represented by compensating events. */
+public final class StockMovement {
+  private final Long id, productId;
+  private final MovementType type;
+  private final MovementReason reason;
+  private final BigDecimal quantity;
+  private final String responsible, originDestination, document, note;
+  private final LocalDateTime occurredAt;
+  private StockMovement(Long id,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String originDestination,String document,String note,LocalDateTime occurredAt){
+    if(productId==null) throw new IllegalArgumentException("Selecione um produto.");
+    if(type==null||reason==null) throw new IllegalArgumentException("Tipo e motivo são obrigatórios.");
+    if(quantity==null||quantity.signum()<=0) throw new IllegalArgumentException("A quantidade deve ser maior que zero.");
+    if(responsible==null||responsible.isBlank()) throw new IllegalArgumentException("Informe o responsável.");
+    if(reason==MovementReason.TRANSFERENCIA) throw new IllegalArgumentException("Transferência deve ser registrada pelo caso de uso próprio para manter origem, trânsito e destino atômicos.");
+    if((reason==MovementReason.COMPRA||reason==MovementReason.DEVOLUCAO)&&type!=MovementType.ENTRADA) throw new IllegalArgumentException("Este motivo exige uma entrada.");
+    if((reason==MovementReason.VENDA||reason==MovementReason.DEVOLUCAO_FORNECEDOR||reason==MovementReason.PERDA)&&type!=MovementType.SAIDA) throw new IllegalArgumentException("Este motivo exige uma saída.");
+    if(reason==MovementReason.LEGADO) throw new IllegalArgumentException("Selecione um motivo válido para o movimento.");
+    this.id=id;this.productId=productId;this.type=type;this.reason=reason;this.quantity=quantity;this.responsible=responsible.trim();this.originDestination=originDestination;this.document=document;this.note=note;this.occurredAt=occurredAt==null?LocalDateTime.now():occurredAt;
+  }
+  public static StockMovement register(Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String originDestination,String document,String note){return new StockMovement(null,productId,type,reason,quantity,responsible,originDestination,document,note,LocalDateTime.now());}
+  public static StockMovement restore(Long id,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String originDestination,String document,String note,LocalDateTime occurredAt){return new StockMovement(id,productId,type,reason,quantity,responsible,originDestination,document,note,occurredAt);}
+  public Long id(){return id;} public Long productId(){return productId;} public MovementType type(){return type;} public MovementReason reason(){return reason;} public BigDecimal quantity(){return quantity;} public String responsible(){return responsible;} public String originDestination(){return originDestination;} public String document(){return document;} public String note(){return note;} public LocalDateTime occurredAt(){return occurredAt;}
+}

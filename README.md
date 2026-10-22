@@ -1,0 +1,30 @@
+# Armazém — Gestão de estoque
+
+Aplicação web em Java 17, Spring Boot, Thymeleaf e H2. A estrutura Java usa arquitetura hexagonal, orientação a objetos e inversão de dependência (DIP).
+
+## Camadas
+
+- `domain`: regras e objetos de negócio sem dependência de Spring ou JPA.
+- `application.port.in`: contratos dos casos de uso disponíveis para os adaptadores de entrada.
+- `application.port.out`: contratos de persistência e transação exigidos pelos casos de uso.
+- `application.service`: orquestração de casos de uso, dependente de abstrações.
+- `adapter.in.web`: formulários, endpoints e modelos de apresentação.
+- `adapter.out.persistence`: Spring Data/JPA, mapeadores e implementação da transação.
+- `application.ApplicationConfiguration`: composição das implementações por injeção de dependência.
+
+## Regras cobertas nesta etapa
+
+- Cadastro com SKU único, unidade, categoria e nível mínimo.
+- Entrada e saída com motivo obrigatório, responsável, data/hora, origem/destino e documento.
+- Saída não pode exceder o saldo; o saldo e o movimento são gravados na mesma transação.
+- O domínio é independente de JPA; os adaptadores convertem entre objetos de persistência e objetos de domínio.
+
+## Limites atuais
+
+Esta refatoração estrutura a base para os casos de uso definidos em [ARQUITETURA.md](ARQUITETURA.md), mas ainda não implementa multi-depósito, reservas, transferência, inventário, custeio, autenticação ou integração com compras/vendas. O saldo ainda é global por produto; migrá-lo para posições por depósito requer migração de banco planejada antes de ativar esses fluxos.
+
+## Executar
+
+Com JDK 17+ e Maven 3.9+: `mvn spring-boot:run`, depois acesse http://localhost:8081. O banco local fica em `data/estoque.mv.db`.
+
+API inicial: `GET /api/produtos` e `GET /api/movimentos`.
