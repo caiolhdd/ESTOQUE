@@ -54,7 +54,7 @@
       <div class="item-row">
         <select name="itemId" aria-label="Item" required><option value="">Selecione o item</option>
           <optgroup th:each="k:${tiposItem}" th:label="${k.name() == 'PECA'} ? 'Peças' : (${k.name() == 'FERRAMENTA'} ? 'Ferramentas' : 'Equipamentos')">
-            <option th:each="p:${produtos}" th:if="${p.tipoItem == k}" th:value="${p.id}" th:disabled="${p.estoqueAtual.signum() <= 0}" th:text="${p.nome + ' · ' + p.codigo + ' (' + @fmt.qty(p.estoqueAtual) + ' ' + p.unidade + ')'}"></option>
+            <option th:each="p:${produtos}" th:if="${p.tipoItem == k}" th:value="${p.id}" th:disabled="${p.estoqueAtual.signum() <= 0}" th:text="${p.nomeCompleto() + ' · ' + p.codigo + ' (' + @fmt.qty(p.estoqueAtual) + ' ' + p.unidade + ')'}"></option>
           </optgroup></select>
         <input name="quantidade" type="number" step="0.01" min="0.01" value="1" required aria-label="Quantidade">
         <button class="icon-btn" type="button" data-remove-row aria-label="Remover item"><svg th:replace="~{fragments :: icon('x')}"></svg></button>

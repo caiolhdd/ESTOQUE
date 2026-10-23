@@ -6,7 +6,7 @@
 <div class="main"><main class="page">
   <a class="back" th:href="@{/estoque}"><svg th:replace="~{fragments :: icon('arrow-left')}"></svg>Estoque</a>
   <div class="page-head">
-    <div><h1 th:text="${p.nome}">Item</h1><p><span th:text="${p.codigo}"></span> · <span th:replace="~{fragments :: kind(${p.tipoItem})}"></span><span th:if="${p.categoria}" th:text="${' · ' + p.categoria}"></span></p></div>
+    <div><h1 th:text="${p.nome}">Item</h1><p><span th:text="${p.codigo}"></span><span th:if="${p.fabricante}" th:text="${' · ' + p.fabricante}"></span> · <span th:replace="~{fragments :: kind(${p.tipoItem})}"></span><span th:if="${p.categoria}" th:text="${' · ' + p.categoria}"></span></p></div>
   </div>
   <th:block th:replace="~{fragments :: flash}"></th:block>
 

@@ -3,11 +3,11 @@ import br.com.estoque.application.inventory.*; import br.com.estoque.application
 /** Composição: as implementações só se conhecem aqui; o resto do código enxerga apenas as interfaces. */
 @Configuration public class ApplicationConfiguration {
   @Bean StockLedger stockLedger(ProductRepositoryPort products,StockMovementRepositoryPort movements){return new ProductStockLedger(products,movements);}
-  @Bean CreateProductUseCase createProductUseCase(ProductRepositoryPort products,TransactionBoundary transactions){return new CreateProductService(products,transactions);}
+  @Bean CreateProductUseCase createProductUseCase(ProductRepositoryPort products,ManufacturerRepositoryPort manufacturers,TransactionBoundary transactions){return new CreateProductService(products,manufacturers,transactions);}
   @Bean RegisterStockMovementUseCase registerStockMovementUseCase(StockLedger ledger,TransactionBoundary transactions){return new RegisterStockMovementService(ledger,transactions);}
   @Bean GetDashboardUseCase getDashboardUseCase(ProductRepositoryPort products,StockMovementRepositoryPort movements){return new GetDashboardService(products,movements);}
   @Bean ManageRegistryUseCase manageRegistryUseCase(EmployeeRepositoryPort employees,ClientRepositoryPort clients,TransactionBoundary transactions){return new ManageRegistryService(employees,clients,transactions);}
-  @Bean CatalogQuery catalogQuery(ProductRepositoryPort products){return new CatalogQueryService(products);}
+  @Bean CatalogQuery catalogQuery(ProductRepositoryPort products,ManufacturerRepositoryPort manufacturers){return new CatalogQueryService(products,manufacturers);}
   @Bean ReceivingUseCase receivingUseCase(InvoiceReaderPort reader,FileStoragePort files,SupplierRepositoryPort suppliers,SupplierItemRepositoryPort links,GoodsReceiptRepositoryPort receipts,SupplierClaimRepositoryPort claims,ProductRepositoryPort products,StockLedger ledger,TransactionBoundary transactions){
     return new ReceivingService(reader,files,suppliers,links,receipts,claims,products,ledger,transactions);
   }

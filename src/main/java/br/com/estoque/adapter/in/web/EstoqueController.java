@@ -23,8 +23,8 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 /** HTTP adapter: translates web forms into application commands and domain results into view models. */
 @Controller
 public class EstoqueController {
-  private final CreateProductUseCase createProduct; private final RegisterStockMovementUseCase registerMovement; private final GetDashboardUseCase dashboard; private final ManageRegistryUseCase registry; private final FieldServiceUseCase fieldService; private final DispatchTechnicianUseCase dispatch; private final PhotoUseCase photos;
-  public EstoqueController(CreateProductUseCase createProduct,RegisterStockMovementUseCase registerMovement,GetDashboardUseCase dashboard,ManageRegistryUseCase registry,FieldServiceUseCase fieldService,DispatchTechnicianUseCase dispatch,PhotoUseCase photos){this.createProduct=createProduct;this.registerMovement=registerMovement;this.dashboard=dashboard;this.registry=registry;this.fieldService=fieldService;this.dispatch=dispatch;this.photos=photos;}
+  private final CreateProductUseCase createProduct; private final RegisterStockMovementUseCase registerMovement; private final GetDashboardUseCase dashboard; private final ManageRegistryUseCase registry; private final FieldServiceUseCase fieldService; private final DispatchTechnicianUseCase dispatch; private final PhotoUseCase photos; private final CatalogQuery catalog;
+  public EstoqueController(CreateProductUseCase createProduct,RegisterStockMovementUseCase registerMovement,GetDashboardUseCase dashboard,ManageRegistryUseCase registry,FieldServiceUseCase fieldService,DispatchTechnicianUseCase dispatch,PhotoUseCase photos,CatalogQuery catalog){this.createProduct=createProduct;this.registerMovement=registerMovement;this.dashboard=dashboard;this.registry=registry;this.fieldService=fieldService;this.dispatch=dispatch;this.photos=photos;this.catalog=catalog;}
 
   @GetMapping("/") public String home(Model model){
     var data=dashboard.execute(); Map<Long,ProductView> products=productsById(data.products()); List<CallView> calls=callViews(products);
@@ -53,7 +53,7 @@ public class EstoqueController {
   }
   @GetMapping("/estoque") public String stock(Model model){
     model.addAttribute("pagina","estoque");model.addAttribute("produtos",dashboard.execute().products().stream().map(EstoqueController::view).sorted(Comparator.comparing(ProductView::nome)).toList());
-    model.addAttribute("fotosPrincipais",photos.primaryIds(Photo.OwnerType.ITEM));
+    model.addAttribute("fotosPrincipais",photos.primaryIds(Photo.OwnerType.ITEM));model.addAttribute("fabricantes",catalog.manufacturers());
     return "estoque";
   }
   @GetMapping("/estoque/{id}") public String item(@PathVariable Long id,Model model){
@@ -82,7 +82,7 @@ public class EstoqueController {
   }
 
   @PostMapping("/produtos") public String createProduct(@ModelAttribute ProductForm form,RedirectAttributes flash){
-    return run(flash,"/estoque","Item cadastrado.",()->createProduct.execute(new CreateProductUseCase.Command(form.codigo(),form.nome(),form.categoria(),form.unidade(),form.estoqueMinimo(),form.tipoItem(),false)));
+    return run(flash,"/estoque","Item cadastrado.",()->createProduct.execute(new CreateProductUseCase.Command(form.codigo(),form.nome(),form.categoria(),form.unidade(),form.estoqueMinimo(),form.tipoItem(),false,form.fabricante())));
   }
   @PostMapping("/movimentos") public String registerMovement(@ModelAttribute MovementForm form,RedirectAttributes flash){
     return run(flash,"/movimentos","Movimento registrado e saldo atualizado.",()->registerMovement.execute(new RegisterStockMovementUseCase.Command(form.productId(),form.type(),form.reason(),form.quantity(),form.responsible(),null,form.originDestination(),form.document(),form.note())));
@@ -129,12 +129,14 @@ public class EstoqueController {
     List<CallView> open=calls.stream().filter(c->c.aberto()&&c.funcionario().id().equals(e.id())).toList(); // calls already newest first
     return new EmployeeView(e.id(),e.name(),e.phone(),e.active(),open.isEmpty()?null:open.get(0),holdings(calls.stream().filter(c->c.funcionario().id().equals(e.id())).toList()));
   }
-  private static ProductView view(Product p){return new ProductView(p.id(),p.sku(),p.name(),p.category(),p.unit(),p.stockOnHand(),p.minimumStock(),p.active(),p.kind(),p.averageCost());}
+  private static ProductView view(Product p){return new ProductView(p.id(),p.sku(),p.name(),p.category(),p.unit(),p.stockOnHand(),p.minimumStock(),p.active(),p.kind(),p.averageCost(),p.manufacturer()==null?null:p.manufacturer().name());}
   private static MovementView movementView(StockMovement m,ProductView p){return new MovementView(m.id(),m.type(),m.reason(),m.quantity(),m.responsible(),m.employee(),m.originDestination(),m.document(),m.note(),m.occurredAt(),p);}
-  public record ProductForm(String codigo,String nome,String categoria,String unidade,BigDecimal estoqueMinimo,ItemKind tipoItem){}
+  public record ProductForm(String codigo,String nome,String categoria,String unidade,BigDecimal estoqueMinimo,ItemKind tipoItem,String fabricante){}
   public record MovementForm(Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String originDestination,String document,String note){}
   public record ItemForm(Long productId,BigDecimal quantidade,String responsavel){}
-  public record ProductView(Long id,String codigo,String nome,String categoria,String unidade,BigDecimal estoqueAtual,BigDecimal estoqueMinimo,boolean ativo,ItemKind tipoItem,BigDecimal custoMedio){
+  public record ProductView(Long id,String codigo,String nome,String categoria,String unidade,BigDecimal estoqueAtual,BigDecimal estoqueMinimo,boolean ativo,ItemKind tipoItem,BigDecimal custoMedio,String fabricante){
+    /** Nome usado nas listas de seleção: "ID FACE — CONTROL ID". */
+    public String nomeCompleto(){return fabricante==null?nome:nome+" — "+fabricante;}
     public boolean repor(){return estoqueAtual.compareTo(estoqueMinimo)<=0;}
   }
   public record MovementView(Long id,MovementType tipo,MovementReason motivo,BigDecimal quantidade,String responsavel,String funcionario,String origemDestino,String documento,String observacao,LocalDateTime realizadoEm,ProductView produto){}

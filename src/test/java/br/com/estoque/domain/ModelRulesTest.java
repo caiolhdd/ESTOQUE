@@ -12,12 +12,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ModelRulesTest {
   @Test void averageCostIsWeightedAndKeptOnReturnsAndIssues(){
-    Product p=Product.create("DJ","Disjuntor",null,"UN",BigDecimal.ZERO,ItemKind.PECA,false)
+    Product p=Product.create("DJ","Disjuntor",null,"UN",BigDecimal.ZERO,ItemKind.PECA,false,null)
       .receive(new BigDecimal("10"),new BigDecimal("10")).receive(new BigDecimal("10"),new BigDecimal("20"));
     assertEquals(0,new BigDecimal("15").compareTo(p.averageCost()));
     p=p.issue(new BigDecimal("5")).receive(BigDecimal.ONE);
     assertEquals(0,new BigDecimal("15").compareTo(p.averageCost()));
     assertEquals(0,new BigDecimal("240").compareTo(p.stockValue()));
+  }
+  @Test void manufacturerNamesAreNormalizedForReuse(){
+    assertEquals("CONTROL ID",new br.com.estoque.domain.catalog.Manufacturer(null,"  Control   iD ").name());
+    assertThrows(IllegalArgumentException.class,()->new br.com.estoque.domain.catalog.Manufacturer(null," "));
   }
   @Test void serialUnitFollowsItsLifecycle(){
     SerialUnit u=SerialUnit.received(1L," sn-9 ",5L);

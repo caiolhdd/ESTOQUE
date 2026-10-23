@@ -20,8 +20,8 @@ class ReceivingServiceTest {
   final Mem<Supplier> suppliers=new Mem<>(); final Mem<GoodsReceipt> receipts=new Mem<>(); final Mem<SupplierClaim> claims=new Mem<>();
   final Map<String,SupplierItem> links=new HashMap<>();
   final Map<Long,Product> products=new HashMap<>(Map.of(
-    10L,Product.restore(10L,"DJ","Disjuntor",null,"UN",BigDecimal.ZERO,BigDecimal.ZERO,true,ItemKind.PECA,false,BigDecimal.ZERO),
-    20L,Product.restore(20L,"CAM","Câmera",null,"UN",BigDecimal.ZERO,BigDecimal.ZERO,true,ItemKind.EQUIPAMENTO,false,BigDecimal.ZERO)));
+    10L,Product.restore(10L,"DJ","Disjuntor",null,"UN",BigDecimal.ZERO,BigDecimal.ZERO,true,ItemKind.PECA,false,BigDecimal.ZERO,null),
+    20L,Product.restore(20L,"CAM","Câmera",null,"UN",BigDecimal.ZERO,BigDecimal.ZERO,true,ItemKind.EQUIPAMENTO,false,BigDecimal.ZERO,null)));
   InvoiceData next;
 
   final ReceivingService service=new ReceivingService(
