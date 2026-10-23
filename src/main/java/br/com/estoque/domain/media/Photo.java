@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
  * O dono é o que a foto documenta: um item, um recebimento ou as devoluções de um atendimento (id do atendimento).
  */
 public record Photo(Long id,Owner owner,String storageKey,ImageType type,long sizeBytes,String sha256,String caption,LocalDateTime uploadedAt,String uploadedBy,boolean primary){
-  public enum OwnerType { ITEM, RECEBIMENTO, DEVOLUCAO }
+  public enum OwnerType { ITEM, RECEBIMENTO, RETIRADA, DEVOLUCAO }
   public record Owner(OwnerType type,Long id){
     public Owner{if(type==null||id==null)throw new IllegalArgumentException("Foto sem dono.");}
   }

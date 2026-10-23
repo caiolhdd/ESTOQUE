@@ -96,6 +96,102 @@ document.querySelectorAll('dialog').forEach(d=>{
   d.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>d.close()));
   d.addEventListener('click',e=>{if(e.target===d)d.close();});
 });
+// Dropzone reutilizável: todos os campos de arquivo aceitam clique, arrastar/soltar,
+// validação, pré-visualização e remoção antes do envio. O input original permanece
+// com o mesmo name para não quebrar os endpoints existentes.
+(()=>{
+  const MAX_BYTES=10*1024*1024;
+  const tamanho=bytes=>{if(bytes>=1024*1024)return `${(bytes/1024/1024).toFixed(1).replace('.0','')} MB`;return `${Math.max(1,Math.round(bytes/1024))} KB`};
+  const extensao=nome=>nome.split('.').pop()?.toLowerCase()||'';
+  const aceito=(file,input)=>{
+    const accept=(input.accept||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+    if(!accept.length)return true;
+    return accept.some(regra=>regra==='*/*'||(regra.endsWith('/*')&&file.type.startsWith(regra.slice(0,-1)))||regra===file.type||(regra.startsWith('.')&&('.'+extensao(file.name))===regra));
+  };
+  const setFiles=(input,files)=>{const transferencia=new DataTransfer();files.forEach(f=>transferencia.items.add(f));input.files=transferencia.files;};
+  const setup=zone=>{
+    if(zone.dataset.dropzoneReady)return;
+    const input=zone.querySelector('input[type=file]');
+    if(!input)return;
+    zone.dataset.dropzoneReady='true';zone.classList.add('dropzone');
+    let prompt=zone.querySelector(':scope > .dropzone-prompt');
+    if(!prompt){
+      const existing=zone.querySelector(':scope > span');
+      const texto=existing?.textContent?.trim()||'Arraste o arquivo aqui ou';
+      existing?.remove();
+      prompt=document.createElement('div');prompt.className='dropzone-prompt';
+      prompt.innerHTML=`<span data-dropzone-label>${texto}</span><button type="button" data-dropzone-trigger>Escolher arquivo(s)</button>`;
+      zone.prepend(prompt);
+    }
+    const label=prompt.querySelector('[data-dropzone-label]'),trigger=prompt.querySelector('[data-dropzone-trigger]');
+    let lista=zone.querySelector('[data-dropzone-list]')||zone.querySelector('[data-arquivos-selecionados]');
+    if(!lista){lista=document.createElement('div');zone.append(lista)}
+    lista.classList.add('dropzone-files');lista.dataset.dropzoneList='true';
+    let hint=zone.querySelector(':scope > .dropzone-hint');
+    if(!hint){hint=document.createElement('div');hint.className='dropzone-hint';hint.textContent=input.accept?.includes('xml')?'XML até 10 MB':'JPEG, PNG ou WebP até 10 MB por arquivo';prompt.after(hint)}
+    let status=zone.querySelector(':scope > .dropzone-status');
+    if(!status){status=document.createElement('div');status.className='dropzone-status';status.setAttribute('aria-live','polite');zone.append(status)}
+    input.classList.add('dropzone-input');input.setAttribute('aria-label',input.getAttribute('aria-label')||'Selecionar arquivos');
+    trigger.addEventListener('click',()=>input.click());
+    zone.tabIndex=0;
+    const render=()=>{
+      lista.innerHTML='';
+      [...input.files].forEach((file,index)=>{
+        const row=document.createElement('div');row.className='dropzone-file';
+        if(file.type.startsWith('image/')){const img=document.createElement('img');img.className='dropzone-file-preview';img.alt='Pré-visualização de '+file.name;img.src=URL.createObjectURL(file);row.append(img)}
+        else {const icon=document.createElement('span');icon.className='dropzone-file-icon';icon.textContent=extensao(file.name)||'ARQ';row.append(icon)}
+        const nome=document.createElement('span');nome.className='dropzone-file-name';nome.title=file.name;nome.textContent=file.name;row.append(nome);
+        const tamanhoArquivo=document.createElement('span');tamanhoArquivo.className='dropzone-file-size';tamanhoArquivo.textContent=tamanho(file.size);row.append(tamanhoArquivo);
+        const remover=document.createElement('button');remover.type='button';remover.className='dropzone-file-remove';remover.setAttribute('aria-label','Remover '+file.name);remover.textContent='×';remover.addEventListener('click',()=>{const atuais=[...input.files];atuais.splice(index,1);setFiles(input,atuais);render()});row.append(remover);lista.append(row);
+      });
+      const quantidade=input.files.length;
+      label.textContent=quantidade?`${quantidade} arquivo(s) selecionado(s)`:input.multiple?'Arraste arquivos aqui ou':'Arraste um arquivo aqui ou';
+      status.textContent=quantidade?`${quantidade} ${quantidade===1?'arquivo pronto':'arquivos prontos'} para envio.`:'';
+    };
+    const receber=files=>{
+      const aceitos=[],erros=[];
+      [...files].forEach(file=>{if(!aceito(file,input))erros.push(`${file.name}: formato não aceito`);else if(file.size>MAX_BYTES)erros.push(`${file.name}: ultrapassa 10 MB`);else aceitos.push(file)});
+      const atuais=input.multiple?[...input.files]:[];
+      const combinados=input.multiple?[...atuais,...aceitos]:aceitos.slice(0,1);
+      const unicos=combinados.filter((file,index,array)=>array.findIndex(outro=>outro.name===file.name&&outro.size===file.size&&outro.lastModified===file.lastModified)===index);
+      setFiles(input,unicos);status.textContent=erros.length?erros.join(' · '):'';render();
+    };
+    const receberTransferencia=async transferencia=>{
+      const arquivos=[...(transferencia?.files||[])];
+      if(!arquivos.length&&transferencia?.items)transferencia.items.forEach(item=>{if(item.kind==='file'){const arquivo=item.getAsFile();if(arquivo)arquivos.push(arquivo)}});
+      if(arquivos.length){receber(arquivos);return}
+      const uri=(transferencia?.getData?.('text/uri-list')||'').split('\n').map(x=>x.trim()).find(x=>x&&!x.startsWith('#'));
+      const html=transferencia?.getData?.('text/html')||'';
+      const imagemHtml=html.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1];
+      const origem=uri||imagemHtml;
+      if(!origem){status.textContent='Não foi possível ler essa origem. Arraste um arquivo do Explorador ou use “Escolher arquivo(s)”.';return}
+      try{
+        const resposta=await fetch(origem,{credentials:'include'});
+        if(!resposta.ok)throw new Error('download');
+        const blob=await resposta.blob();
+        if(!blob.type.startsWith('image/'))throw new Error('imagem');
+        const extensaoImagem=blob.type.split('/')[1]?.replace('jpeg','jpg')||'jpg';
+        receber([new File([blob],`imagem-arrastada.${extensaoImagem}`,{type:blob.type,lastModified:Date.now()})]);
+      }catch(e){status.textContent='A origem não permitiu ler a imagem. Salve-a no computador ou copie e cole a imagem aqui.'}
+    };
+    ['dragenter','dragover'].forEach(evento=>zone.addEventListener(evento,e=>{e.preventDefault();e.stopPropagation();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';zone.classList.add('is-dragover','arrastando')}));
+    ['dragleave','drop'].forEach(evento=>zone.addEventListener(evento,e=>{e.preventDefault();e.stopPropagation();zone.classList.remove('is-dragover','arrastando')}));
+    zone.addEventListener('drop',e=>receberTransferencia(e.dataTransfer));
+    zone.addEventListener('paste',e=>{e.preventDefault();receberTransferencia(e.clipboardData)});
+    input.addEventListener('change',()=>receber(input.files));
+    render();
+  };
+  const envolver=input=>{
+    if(input.closest('[data-dropzone]'))return;
+    const rotulo=input.closest('label');
+    const zone=document.createElement('div');zone.className='dropzone dropzone-compact';zone.dataset.dropzone='true';
+    if(rotulo){rotulo.replaceWith(zone);zone.append(input)}else{input.replaceWith(zone);zone.append(input)}
+    setup(zone);
+  };
+  document.querySelectorAll('[data-area-arrastar]').forEach(area=>{area.dataset.dropzone='true';setup(area)});
+  document.querySelectorAll('input[type=file]').forEach(envolver);
+  new MutationObserver(mudancas=>mudancas.forEach(m=>m.addedNodes.forEach(no=>{if(no.nodeType!==1)return;if(no.matches?.('[data-area-arrastar]')){no.dataset.dropzone='true';setup(no)};no.querySelectorAll?.('[data-area-arrastar]').forEach(area=>{area.dataset.dropzone='true';setup(area)});no.matches?.('input[type=file]')&&envolver(no);no.querySelectorAll?.('input[type=file]').forEach(envolver)}))).observe(document.body,{childList:true,subtree:true});
+})();
 // Linhas repetíveis: data-add-row="#template" data-target="#container"; data-remove-row remove a linha.
 document.querySelectorAll('[data-add-row]').forEach(b=>{
   const add=()=>{const row=document.querySelector(b.dataset.addRow).content.firstElementChild.cloneNode(true);document.querySelector(b.dataset.target).append(row);row.querySelectorAll('select[data-combobox]').forEach(combobox);row.querySelector('.combo-trigger,select,input')?.focus();};
@@ -106,6 +202,8 @@ document.addEventListener('click',e=>{const r=e.target.closest('[data-remove-row
 // Formulário de movimentação: motivos, "Origem"/"Destino" e condição mudam com o tipo (entrada ou saída).
 document.querySelectorAll('form[data-movement]').forEach(form=>{
   const type=form.querySelector('[name=type]'), reason=form.querySelector('[name=reason]');
+  const aviso=form.querySelector('[data-fluxo-atendimento]'), enviar=form.querySelector('button[type=submit]');
+  const syncFluxo=()=>{const atendimento=reason.value==='RETIRADA_FUNCIONARIO';if(aviso)aviso.hidden=!atendimento;if(enviar){enviar.disabled=atendimento;enviar.title=atendimento?'Abra o processo de atendimento para continuar.':'';}const option=reason.querySelector('option[value="RETIRADA_FUNCIONARIO"]');if(option)option.textContent='Atendimento';};
   const sync=()=>{
     const entrada=type.value==='ENTRADA';
     reason.querySelectorAll('option[data-tipos]').forEach(o=>{o.hidden=o.disabled=!o.dataset.tipos.split(' ').includes(type.value);});
@@ -114,8 +212,9 @@ document.querySelectorAll('form[data-movement]').forEach(form=>{
     form.querySelector('[data-od-label]').textContent=entrada?'Origem':'Destino';
     form.querySelector('[name=originDestination]').placeholder=entrada?'Fornecedor ou cliente de onde veio':'Cliente ou local para onde vai';
     form.querySelectorAll('[data-when] select').forEach(s=>{if(s.closest('[hidden]'))s.value='';});
+    syncFluxo();
   };
-  type.addEventListener('change',sync); sync();
+  type.addEventListener('change',sync); reason.addEventListener('change',syncFluxo); sync();
 });
 
 // Escolher numa lista ou cadastrar novo: o select preenche o campo enviado; "__novo__" mostra o campo para digitar.
@@ -127,3 +226,86 @@ document.querySelectorAll('[data-pick-or-new]').forEach(box=>{
     if(novo)input.focus();
   });
 });
+
+// Preservação de navegação: pesquisas, filtros, seleções, formulários em andamento e rolagem.
+// O estado é por aba (sessionStorage), portanto sobrevive a refresh e ao voltar/avançar sem vazar entre usuários.
+(()=>{
+  const abas=document.querySelector('[data-atendimento-abas]');
+  if(abas){const paineis=[...document.querySelectorAll('[data-atendimento-painel]')];const ativar=v=>{abas.querySelectorAll('[data-atendimento-aba]').forEach(b=>b.setAttribute('aria-selected',b.dataset.atendimentoAba===v));paineis.forEach(p=>p.classList.toggle('tab-hidden',p.dataset.atendimentoPainel!==v));sessionStorage.setItem('atendimento-aba',v)};const inicial=sessionStorage.getItem('atendimento-aba')||'devolucao';abas.addEventListener('click',e=>{const b=e.target.closest('[data-atendimento-aba]');if(b)ativar(b.dataset.atendimentoAba)});ativar(inicial)}
+  const chave=`estado-navegacao:${location.pathname}${location.search}`;
+  const storage=()=>{try{return sessionStorage}catch(e){return null}};
+  const podeSalvar=el=>el instanceof HTMLInputElement||el instanceof HTMLSelectElement||el instanceof HTMLTextAreaElement;
+  const ignorar=el=>el.type==='password'||el.type==='file'||el.type==='hidden'||el.disabled;
+  const controles=()=>[...document.querySelectorAll('input,select,textarea')].filter(el=>podeSalvar(el)&&!ignorar(el));
+  const idControle=(el,i)=>el.id||el.name||`${el.tagName}-${i}`;
+  const salvar=()=>{const s=storage();if(!s)return;const valores={scrollX:scrollX,scrollY:scrollY,campos:{}};controles().forEach((el,i)=>{const k=idControle(el,i);valores.campos[k]=el.type==='checkbox'||el.type==='radio'?{valor:el.checked,marcado:true}:{valor:el.value};});try{s.setItem(chave,JSON.stringify(valores))}catch(e){}};
+  const restaurar=()=>{const s=storage();if(!s)return;try{const dados=JSON.parse(s.getItem(chave)||'null');if(!dados)return;controles().forEach((el,i)=>{const v=dados.campos?.[idControle(el,i)];if(!v)return;if(el.type==='checkbox'||el.type==='radio')el.checked=!!v.valor;else el.value=v.valor;el.dispatchEvent(new Event('change',{bubbles:true}));});requestAnimationFrame(()=>scrollTo(dados.scrollX||0,dados.scrollY||0));}catch(e){}};
+  document.addEventListener('input',salvar,{passive:true});document.addEventListener('change',salvar,{passive:true});addEventListener('scroll',salvar,{passive:true});addEventListener('pagehide',salvar);addEventListener('pageshow',restaurar);restaurar();
+  document.querySelectorAll('form').forEach(form=>form.addEventListener('submit',()=>{if(form.method.toLowerCase()!=='get')storage()?.removeItem(chave)}));
+})();
+
+// Posse opcional: por padrão o item pertence à equipe; quando necessário, atribui ao técnico.
+(()=>{document.querySelectorAll('form[action*="/atendimentos/"]').forEach(form=>{if(!form.action.match(/\/(retirar|devolver)$/)||form.querySelector('[name=tecnicoId]'))return;const original=form.querySelector('select[name=responsavel]');if(!original)return;const bloco=document.createElement('label');bloco.textContent='Responsável pela posse (opcional)';const select=original.cloneNode(true);select.name='tecnicoId';select.required=false;const equipe=document.createElement('option');equipe.value='';equipe.textContent='Equipe do atendimento';select.insertBefore(equipe,select.firstChild);bloco.append(select);original.parentElement.before(bloco)})})();
+
+// Resumo do item: evita repetir quantidades dentro da identificação do produto.
+(()=>{document.querySelectorAll('[data-atendimento-painel="devolucao"] table').forEach(t=>{const h=t.querySelectorAll('thead th');['Item','Saiu','Retornou','Consumido','Em aberto','Ações'].forEach((v,i)=>{if(h[i])h[i].textContent=v});const labels=['Item','Saiu','Retornou','Consumido no cliente','Em aberto','Ações'];t.querySelectorAll('tbody tr').forEach(tr=>tr.querySelectorAll('td').forEach((td,i)=>{if(labels[i])td.dataset.label=labels[i]}));t.querySelectorAll('tbody td.lead > .sub').forEach((el,i)=>{if(i===1)el.hidden=true})})})();
+
+// A tela de resumo não repete o conteúdo das telas de retirada e devolução.
+(()=>{const m=location.pathname.match(/^\/atendimentos\/(\d+)$/);if(!m)return;document.querySelector('[data-atendimento-abas]')?.remove();document.querySelectorAll('[data-atendimento-painel]').forEach(el=>el.remove());const head=document.querySelector('.page-head');if(head&&!document.querySelector('a[href$="/retirada"]')){const nav=document.createElement('div');nav.className='actions atendimento-acoes';nav.innerHTML=`<a class="btn" href="/atendimentos/${m[1]}/retirada">Registrar retirada</a><a class="btn ghost" href="/atendimentos/${m[1]}/devolucao">Registrar devolução</a>`;head.insertAdjacentElement('afterend',nav)}})();
+
+// Visualização ampliada das fotos da tabela de estoque, sem sair do cadastro.
+(()=>{const imagens=document.querySelectorAll('#tabela-estoque img.thumb');if(!imagens.length)return;let dialog=document.getElementById('dlg-foto-estoque');if(!dialog){dialog=document.createElement('dialog');dialog.id='dlg-foto-estoque';dialog.className='dialog-foto-estoque';dialog.innerHTML='<button type="button" class="icon-btn" data-fechar-foto aria-label="Fechar">×</button><img alt="Foto ampliada"><p></p>';document.body.appendChild(dialog);dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.matches('[data-fechar-foto]'))dialog.close()})}const grande=dialog.querySelector('img'),titulo=dialog.querySelector('p');imagens.forEach(img=>img.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();grande.src=img.currentSrc||img.src;titulo.textContent=img.closest('a')?.querySelector('.strong')?.textContent||'Foto do item';dialog.showModal()}))})();
+
+// Recursos de usabilidade: foco em modais, proteção de formulários, salvamento e confirmação sem caixas nativas.
+(()=>{
+  let focoAnterior=null,acaoPendente=null;
+  const alerta=document.getElementById('dlg-alerta');
+  const titulo=alerta?.querySelector('#dlg-alerta-t'),descricao=alerta?.querySelector('#dlg-alerta-d'),confirmar=alerta?.querySelector('[data-alerta-confirmar]'),cancelar=alerta?.querySelector('[data-alerta-cancelar]');
+    const abrirAlerta=(opcoes={})=>{
+    if(!alerta)return;
+      titulo.textContent=opcoes.titulo||'Confirmar ação';descricao.textContent=opcoes.descricao||'';confirmar.textContent=opcoes.textoConfirmar||'Confirmar';cancelar.textContent=opcoes.textoCancelar||'Cancelar';confirmar.classList.toggle('danger',opcoes.perigoso!==false);acaoPendente=opcoes.confirmar||null;
+    if(alerta.open)alerta.close();alerta.showModal();confirmar.focus();
+  };
+  const fecharAlerta=()=>{acaoPendente=null;if(alerta?.open)alerta.close()};
+  cancelar?.addEventListener('click',fecharAlerta);
+  confirmar?.addEventListener('click',()=>{const acao=acaoPendente;fecharAlerta();acao?.()});
+  alerta?.addEventListener('cancel',e=>{e.preventDefault();fecharAlerta()});
+  document.querySelectorAll('[data-open]').forEach(botao=>botao.addEventListener('click',()=>{focoAnterior=botao;requestAnimationFrame(()=>{const d=document.getElementById(botao.dataset.open);d?.querySelector('input:not([type=hidden]):not([disabled]),select,textarea,button')?.focus()})}));
+  document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(d!==alerta){focoAnterior?.focus();focoAnterior=null}}));
+  document.querySelectorAll('img:not([loading])').forEach(img=>img.loading='lazy');
+  const formulariosAlterados=new WeakMap();
+  const formularioPendente=()=>[...document.querySelectorAll('form')].some(form=>formulariosAlterados.get(form));
+  document.querySelectorAll('form').forEach(form=>{
+    formulariosAlterados.set(form,false);
+      // Playwright, preenchimento assistido e componentes customizados podem
+      // gerar eventos programáticos. O próprio código de restauração roda antes
+      // deste rastreador, portanto todo input/change posterior representa uma
+      // alteração que deve ser protegida contra navegação acidental.
+      // A restauração automática do sessionStorage dispara `change` de propósito.
+      // Só uma interação real do usuário deve marcar o formulário como alterado.
+      form.addEventListener('input',e=>{if(e.isTrusted)formulariosAlterados.set(form,true)});
+      form.addEventListener('change',e=>{if(e.isTrusted)formulariosAlterados.set(form,true)});
+    form.addEventListener('submit',e=>{
+      const confirmacao=form.dataset.confirm;
+      if(confirmacao&&form.dataset.confirmado!=='true'){
+        e.preventDefault();
+        const submetedor=e.submitter;
+        abrirAlerta({titulo:'Confirmar ação',descricao:confirmacao,textoConfirmar:'Confirmar',perigoso:true,confirmar:()=>{form.dataset.confirmado='true';form.requestSubmit?.(submetedor)}});
+        return;
+      }
+      formulariosAlterados.set(form,false);form.setAttribute('aria-busy','true');form.querySelectorAll('button[type=submit]').forEach(botao=>{botao.disabled=true;botao.dataset.textoOriginal=botao.textContent;botao.textContent='Salvando...'});
+    });
+    form.addEventListener('reset',()=>formulariosAlterados.set(form,false));
+  });
+  document.addEventListener('click',e=>{
+    const link=e.target.closest('a[href]');
+    if(!link||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||link.target==='_blank'||link.hasAttribute('download')||link.closest('#dlg-alerta'))return;
+    const destino=new URL(link.href,location.href);
+    if(destino.origin!==location.origin||destino.pathname===location.pathname&&destino.search===location.search&&destino.hash)return;
+    if(!formularioPendente())return;
+    e.preventDefault();
+      abrirAlerta({titulo:'Alterações não salvas',descricao:'Você alterou informações nesta tela. Deseja sair sem salvar?',textoCancelar:'Continuar editando',textoConfirmar:'Sair sem salvar',perigoso:true,confirmar:()=>{location.href=destino.href}});
+  });
+  // Não usamos beforeunload: ele sempre produz a caixa nativa “Sair do site?” do navegador.
+  // A preservação de estado da aplicação mantém os campos ao atualizar a página.
+})();

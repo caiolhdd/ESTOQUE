@@ -8,34 +8,46 @@ public final class FieldServiceService implements FieldServiceUseCase, DispatchT
   @Override public ServiceCall open(List<Long> employeeIds,Long clientId,String description){return transactions.required(()->openCall(employeeIds,clientId,description));}
   @Override public ServiceCall dispatch(DispatchTechnicianUseCase.Command c){return transactions.required(()->{
     if(c==null)throw new IllegalArgumentException("Dados do atendimento são obrigatórios.");
-    ServiceCall call=openCall(c.employeeIds(),c.clientId(),c.description());
+    ServiceCall call=openCall(c.employeeIds(),c.clientId(),c.dataAtendimento(),c.tipo(),c.description());
     for(Item i:c.items()==null?List.<Item>of():c.items()) call=withdrawInto(call,i.productId(),i.quantity(),c.responsible());
     return calls.save(call);
   });}
-  @Override public ServiceCall withdraw(Long callId,Long productId,BigDecimal quantity,String responsible){return transactions.required(()->calls.save(withdrawInto(call(callId),productId,quantity,responsible)));}
-  @Override public ServiceCall giveBack(Long callId,Long productId,BigDecimal quantity,String responsible,ItemCondition condition){return transactions.required(()->{
-    ServiceCall call=call(callId).giveBack(productId,quantity); post(call,productId,MovementType.ENTRADA,MovementReason.DEVOLUCAO_FUNCIONARIO,quantity,responsible,condition); return calls.save(call);
+  @Override public ServiceCall withdraw(Long callId,Long productId,BigDecimal quantity,String responsible,java.time.LocalDateTime ocorridoEm){return withdraw(callId,productId,quantity,responsible,null,ocorridoEm);}
+  @Override public ServiceCall withdraw(Long callId,Long productId,BigDecimal quantity,String responsible,Long assignedEmployeeId,java.time.LocalDateTime ocorridoEm){return transactions.required(()->{ServiceCall atual=call(callId);if(assignedEmployeeId!=null&&!atual.hasEmployee(assignedEmployeeId))throw new IllegalArgumentException("O técnico selecionado não pertence à equipe deste atendimento.");return calls.save(withdrawInto(atual,productId,quantity,responsible,assignedEmployeeId,ocorridoEm));});}
+  @Override public ServiceCall giveBack(Long callId,Long productId,BigDecimal quantity,String responsible,ItemCondition condition,java.time.LocalDateTime ocorridoEm){return giveBack(callId,productId,quantity,responsible,null,condition,ocorridoEm);}
+  @Override public ServiceCall giveBack(Long callId,Long productId,BigDecimal quantity,String responsible,Long assignedEmployeeId,ItemCondition condition,java.time.LocalDateTime ocorridoEm){return transactions.required(()->{
+    ServiceCall atual=call(callId);if(assignedEmployeeId!=null&&!atual.hasEmployee(assignedEmployeeId))throw new IllegalArgumentException("O técnico selecionado não pertence à equipe deste atendimento.");ServiceCall call=atual.giveBack(productId,quantity,assignedEmployeeId); post(call,productId,MovementType.ENTRADA,MovementReason.DEVOLUCAO_FUNCIONARIO,quantity,responsible,condition,ocorridoEm); return calls.save(call);
   });}
+  @Override public ServiceCall editarDevolucao(Long callId,Long productId,BigDecimal novaQuantidade,String responsible,ItemCondition condition){return transactions.required(()->{ServiceCall anterior=call(callId);var item=anterior.items().stream().filter(i->i.productId().equals(productId)).findFirst().orElseThrow();BigDecimal delta=novaQuantidade.subtract(item.returned());ServiceCall atual=anterior.editarDevolucao(productId,novaQuantidade);if(delta.signum()>0)post(atual,productId,MovementType.ENTRADA,MovementReason.AJUSTE_DEVOLUCAO,delta,responsible,condition);else if(delta.signum()<0)post(atual,productId,MovementType.SAIDA,MovementReason.AJUSTE_DEVOLUCAO,delta.abs(),responsible,null);return calls.save(atual);});}
   @Override public ServiceCall use(Long callId,Long productId,BigDecimal quantity){return transactions.required(()->{
     Product p=products.findById(productId).orElseThrow(()->new ProductNotFoundException(productId)); return calls.save(call(callId).use(productId,p.kind(),quantity));
   });}
+  @Override public ServiceCall use(Long callId,Long productId,BigDecimal quantity,Long assignedEmployeeId){return transactions.required(()->{
+    ServiceCall atual=call(callId);if(assignedEmployeeId!=null&&!atual.hasEmployee(assignedEmployeeId))throw new IllegalArgumentException("O técnico selecionado não pertence à equipe deste atendimento.");Product p=products.findById(productId).orElseThrow(()->new ProductNotFoundException(productId));return calls.save(atual.use(productId,p.kind(),quantity,assignedEmployeeId));
+  });}
   @Override public ServiceCall close(Long callId){return transactions.required(()->calls.save(call(callId).close()));}
+  @Override public ServiceCall reopen(Long callId){return transactions.required(()->calls.save(call(callId).reopen()));}
+  @Override public ServiceCall editarDados(Long callId,java.time.LocalDate dataAtendimento,String tipo){return transactions.required(()->calls.save(call(callId).editarDados(dataAtendimento,tipo)));}
   @Override public List<ServiceCall> all(){return calls.findAll();}
 
-  private ServiceCall openCall(List<Long> employeeIds,Long clientId,String description){
+  private ServiceCall openCall(List<Long> employeeIds,Long clientId,String description){return openCall(employeeIds,clientId,java.time.LocalDate.now(),"Não informado",description);}
+  private ServiceCall openCall(List<Long> employeeIds,Long clientId,java.time.LocalDate dataAtendimento,String tipo,String description){
     if(employeeIds==null||employeeIds.isEmpty())throw new IllegalArgumentException("Selecione pelo menos um técnico.");
     if(clientId==null)throw new IllegalArgumentException("Selecione o cliente.");
     for(Long id:employeeIds){Employee e=employee(id);if(!e.active())throw new IllegalArgumentException(e.name()+" está inativo.");}
     client(clientId);
-    return calls.save(ServiceCall.open(employeeIds,clientId,description));
+    return calls.save(ServiceCall.open(employeeIds,clientId,dataAtendimento,tipo,description));
   }
-  private ServiceCall withdrawInto(ServiceCall call,Long productId,BigDecimal quantity,String responsible){
+  private ServiceCall withdrawInto(ServiceCall call,Long productId,BigDecimal quantity,String responsible){return withdrawInto(call,productId,quantity,responsible,null,null);}
+  private ServiceCall withdrawInto(ServiceCall call,Long productId,BigDecimal quantity,String responsible,java.time.LocalDateTime ocorridoEm){return withdrawInto(call,productId,quantity,responsible,null,ocorridoEm);}
+  private ServiceCall withdrawInto(ServiceCall call,Long productId,BigDecimal quantity,String responsible,Long assignedEmployeeId,java.time.LocalDateTime ocorridoEm){
     if(productId==null)throw new IllegalArgumentException("Selecione o item.");
     // shortcut: itens com número de série ainda saem por quantidade; exigir as unidades quando o cadastro de séries existir.
-    ServiceCall next=call.withdraw(productId,quantity); post(next,productId,MovementType.SAIDA,MovementReason.RETIRADA_FUNCIONARIO,quantity,responsible,null); return next;
+    ServiceCall next=call.withdraw(productId,quantity,assignedEmployeeId); post(next,productId,MovementType.SAIDA,MovementReason.RETIRADA_FUNCIONARIO,quantity,responsible,null,ocorridoEm); return next;
   }
-  private void post(ServiceCall call,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,ItemCondition condition){
-    ledger.post(new StockLedger.Entry(productId,type,reason,quantity,null,responsible,team(call),client(call.clientId()).name(),"Atendimento #"+call.id(),null,condition));
+  private void post(ServiceCall call,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,ItemCondition condition){post(call,productId,type,reason,quantity,responsible,condition,null);}
+  private void post(ServiceCall call,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,ItemCondition condition,java.time.LocalDateTime ocorridoEm){
+    ledger.post(new StockLedger.Entry(productId,type,reason,quantity,null,responsible,team(call),client(call.clientId()).name(),"Atendimento #"+call.id(),null,condition,ocorridoEm));
   }
   /** Nomes da equipe para o histórico (coluna de 120 caracteres). */
   private String team(ServiceCall call){String names=String.join(", ",call.employeeIds().stream().map(id->employee(id).name()).toList());return names.length()>120?names.substring(0,117)+"...":names;}

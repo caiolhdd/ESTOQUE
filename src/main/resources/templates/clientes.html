@@ -35,6 +35,15 @@
       <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Cadastrar</button></div>
     </form>
   </dialog>
+<div th:each="c:${clientes}">
+  <dialog th:id="'dlg-edit-'+${c.id}"><div class="card-head"><h2>Editar cliente</h2><button class="icon-btn" type="button" data-close>×</button></div>
+    <form class="card-body form" method="post" th:action="@{/clientes/{id}(id=${c.id})}">
+      <div class="field full"><label>Empresa</label><input name="nome" required maxlength="160" th:value="${c.name}"></div>
+      <div class="field"><label>CNPJ / CPF</label><input name="documento" maxlength="20" th:value="${c.document}"></div><div class="field"><label>Telefone</label><input name="telefone" maxlength="40" th:value="${c.phone}"></div>
+      <div class="field full"><label>Endereço</label><input name="endereco" maxlength="250" th:value="${c.address}"></div><div class="form-actions"><button class="btn" type="submit">Salvar</button></div>
+    </form>
+  </dialog>
+</div>
 </main></div>
 </body>
 </html>

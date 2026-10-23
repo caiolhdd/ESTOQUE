@@ -14,7 +14,9 @@
       <button class="btn" type="button" data-open="dlg-retirar"><svg th:replace="~{fragments :: icon('plus')}"></svg>Retirar item</button>
       <form method="post" th:action="@{/atendimentos/{id}/encerrar(id=${a.id})}"><button class="btn ghost" type="submit" th:disabled="${a.pendente.signum() > 0}" th:title="${a.pendente.signum() > 0} ? 'Registre devolução ou uso de todos os itens antes' : null">Encerrar</button></form>
     </div>
+    <div class="actions" th:unless="${a.aberto}"><form method="post" th:action="@{/atendimentos/{id}/reabrir(id=${a.id})}"><button class="btn ghost" type="submit">Reabrir atendimento</button></form></div>
   </div>
+  <div class="actions" style="margin-bottom:16px"><a class="btn" th:href="@{/atendimentos/{id}/retirada(id=${a.id})}">Abrir retirada</a><a class="btn ghost" th:href="@{/atendimentos/{id}/devolucao(id=${a.id})}">Abrir devolução</a></div>
   <th:block th:replace="~{fragments :: flash}"></th:block>
 
   <section class="card" style="margin-bottom:18px">
@@ -23,30 +25,36 @@
       <div><dt>Encerrado em</dt><dd th:text="${a.encerradoEm != null} ? ${#temporals.format(a.encerradoEm,'dd/MM/yyyy HH:mm')} : '—'">—</dd></div>
       <div><dt>Cliente</dt><dd><span th:text="${a.cliente.name}"></span><span class="sub" th:if="${a.cliente.address}" th:text="${a.cliente.address}"></span></dd></div>
     </dl>
-    <div class="card-body" th:if="${a.descricao}" style="border-top:1px solid var(--line)" th:text="${a.descricao}"></div>
+    <div class="card-body" style="border-top:1px solid var(--line)"><form class="inline-form" method="post" th:action="@{/atendimentos/{id}/editar-dados(id=${a.id})}"><label>Tipo <select name="tipo"><option th:each="t:${tiposAtendimento}" th:value="${t.nome}" th:text="${t.nome}" th:selected="${t.nome == a.tipo}"></option></select></label><label>Data <input type="date" name="dataAtendimento" th:value="${a.dataAtendimento}" required></label><button class="btn ghost sm" type="submit">Salvar dados</button></form><div class="sub" th:if="${a.descricao}" th:text="${a.descricao}"></div></div>
   </section>
 
-  <section class="card">
-    <div class="card-head"><div><h2>Itens</h2><p>Na volta, registre o que foi devolvido e o que ficou no cliente. Ferramentas sempre voltam.</p></div></div>
+  <div class="tabs" data-atendimento-abas role="tablist" aria-label="Etapa do atendimento"><button type="button" data-atendimento-aba="retirada" aria-selected="false">Retirada</button><button type="button" data-atendimento-aba="devolucao" aria-selected="true">Devolução</button></div>
+  <section class="card" data-atendimento-painel="retirada"><div class="card-head"><div><h2>Retirada</h2><p>Registro do que saiu do estoque e fotos do estado dos itens na saída.</p></div><button class="btn" type="button" data-open="dlg-retirar">+ Retirar item</button></div><div class="card-body"><div class="sub">As fotos gerais da saída ficam registradas abaixo. A quantidade retirada permanece vinculada a este atendimento.</div></div></section>
+  <section class="card" data-atendimento-painel="devolucao">
+    <div class="card-head"><div><h2>Itens retirados</h2><p>Cada item tem seu próprio controle de saída, devolução, consumo e fotos. Ferramentas sempre devem voltar.</p></div></div>
     <div class="table-wrap"><table class="responsive">
-      <thead><tr><th>Item</th><th class="num">Retirado</th><th class="num">Devolvido</th><th class="num">Usado</th><th class="num">Com o técnico</th><th th:if="${a.aberto}">Registrar retorno</th></tr></thead>
+      <thead><tr><th>Item</th><th class="num">Retirado</th><th class="num">Devolvido</th><th class="num">Usado</th><th class="num">Com o técnico</th><th>Ações</th></tr></thead>
       <tbody>
         <tr th:each="i:${a.itens}">
-          <td class="lead"><span class="strong" th:text="${i.produto.nome}">Item</span><span class="sub"><span th:text="${i.produto.codigo}"></span> · <span th:replace="~{fragments :: kind(${i.produto.tipoItem})}"></span></span></td>
-          <td data-label="Retirado" class="num" th:text="${@fmt.qty(i.retirado)}">0</td>
-          <td data-label="Devolvido" class="num" th:text="${@fmt.qty(i.devolvido)}">0</td>
-          <td data-label="Usado no cliente" class="num" th:text="${@fmt.qty(i.usado)}">0</td>
+          <td class="lead"><span class="strong" th:text="${i.produto.nome}">Item</span><span class="sub"><span th:text="${i.produto.codigo}"></span> · <span th:replace="~{fragments :: kind(${i.produto.tipoItem})}"></span></span><span class="sub"><b>Retirado:</b> <span th:text="${@fmt.qty(i.retirado)}"></span> · <b>Devolvido:</b> <span th:text="${@fmt.qty(i.devolvido)}"></span> · <b>Usado:</b> <span th:text="${@fmt.qty(i.usado)}"></span></span><span class="sub" th:if="${!i.fotosSaida.isEmpty()}"><a th:each="f:${i.fotosSaida}" th:href="@{/fotos/{id}(id=${f.id})}" target="_blank">📷 Saída</a></span><span class="sub" th:if="${!i.fotosDevolucao.isEmpty()}"><a th:each="f:${i.fotosDevolucao}" th:href="@{/fotos/{id}(id=${f.id})}" target="_blank">📷 Devolução</a></span></td>
+          <td data-label="Saiu" class="num" th:text="${@fmt.qty(i.retirado)}">0</td>
+          <td data-label="Voltou" class="num" th:text="${@fmt.qty(i.devolvido)}">0</td>
+          <td data-label="Consumido no cliente" class="num" th:text="${@fmt.qty(i.usado)}">0</td>
           <td data-label="Com o técnico" class="num"><span th:if="${i.pendente.signum() > 0}" class="warn-text" th:text="${@fmt.qty(i.pendente) + ' ' + i.produto.unidade}">0</span><span th:unless="${i.pendente.signum() > 0}" class="badge ok">resolvido</span></td>
-          <td th:if="${a.aberto}" data-label="Retorno" class="stack">
+          <td data-label="Retorno" class="stack">
             <form th:if="${i.pendente.signum() > 0}" class="inline-form" method="post" th:action="@{/atendimentos/{id}/devolver(id=${a.id})}" enctype="multipart/form-data">
               <input type="hidden" name="productId" th:value="${i.produto.id}">
               <input name="quantidade" type="number" step="0.01" min="0.01" th:max="${i.pendente}" th:value="${i.pendente}" aria-label="Quantidade" required>
+              <label>Data e hora da devolução<input name="ocorridoEm" type="datetime-local" required></label>
               <select name="responsavel" aria-label="Recebido por" data-combobox><option value="">Recebido por</option><option th:each="f:${funcionarios}" th:value="${f.name}" th:text="${f.name}"></option></select>
               <label class="check" title="A peça voltou ruim do cliente"><input type="checkbox" name="defeito" value="true">Com defeito</label>
               <label class="btn ghost sm" title="Foto do estado na devolução (opcional)"><svg th:replace="~{fragments :: icon('camera')}"></svg><span>Foto</span><input name="foto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onchange="this.previousElementSibling.textContent=this.files.length?'Foto ✓':'Foto'"></label>
               <button class="btn sm" type="submit" onclick="this.form.responsavel.required=true">Devolver</button>
               <button class="btn ghost sm" type="submit" th:if="${i.produto.tipoItem.consumable()}" th:formaction="@{/atendimentos/{id}/usar(id=${a.id})}" onclick="this.form.responsavel.required=false">Usado</button>
             </form>
+            <div th:if="${i.devolvido.signum() > 0}" class="devolucao-edicao"><strong>Corrigir devolução</strong><span class="sub">Atual: <b th:text="${@fmt.qty(i.devolvido)}"></b> · defina a nova quantidade ou desfaça.</span><form class="inline-form" th:id="${'devolucao-' + i.produto.id}" method="post" th:action="@{/atendimentos/{id}/editar-devolucao(id=${a.id})}">
+              <input type="hidden" name="productId" th:value="${i.produto.id}"><label>Nova quantidade<input th:id="${'nova-devolucao-' + i.produto.id}" name="quantidade" type="number" step="0.01" min="0" th:max="${i.retirado.subtract(i.usado)}" th:value="${i.devolvido}" aria-label="Nova quantidade devolvida"></label><select name="responsavel" aria-label="Responsável pela correção" data-combobox required><option value="">Responsável pela correção</option><option th:each="f:${funcionarios}" th:value="${f.name}" th:text="${f.name}"></option></select><label class="check"><input type="checkbox" name="defeito" value="true">Com defeito</label><div class="form-actions"><button class="btn ghost sm" type="submit">Salvar correção</button><button class="btn danger sm" type="submit" name="desfazer" value="true">Desfazer devolução</button></div>
+            </form></div>
           </td>
         </tr>
         <tr th:if="${a.itens.isEmpty()}"><td colspan="6" class="empty"><svg th:replace="~{fragments :: icon('box')}"></svg><div>Nenhum item retirado ainda.</div></td></tr>
@@ -56,6 +64,7 @@
 
   <div style="margin-top:18px" th:if="${a.aberto or !fotos.isEmpty()}" th:insert="~{fragments :: photos(${fotos}, 'DEVOLUCAO', ${a.id}, ${'/atendimentos/' + a.id}, 'Fotos das devoluções')}"></div>
 
+  <div style="margin-top:18px" th:if="${!fotosSaida.isEmpty()}" th:insert="~{fragments :: photos(${fotosSaida}, 'RETIRADA', ${a.id}, ${'/atendimentos/' + a.id}, 'Fotos da saída')}"></div>
   <dialog id="dlg-retirar" aria-labelledby="dlg-retirar-t" th:if="${a.aberto}">
     <div class="card-head"><h2 id="dlg-retirar-t">Retirar item do estoque</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
     <form class="card-body form" method="post" th:action="@{/atendimentos/{id}/retirar(id=${a.id})}">
@@ -63,7 +72,7 @@
         <optgroup th:each="k:${tiposItem}" th:label="${k.name() == 'PECA'} ? 'Peças' : (${k.name() == 'FERRAMENTA'} ? 'Ferramentas' : 'Equipamentos')">
           <option th:each="p:${produtos}" th:if="${p.tipoItem == k}" th:value="${p.id}" th:disabled="${p.estoqueAtual.signum() <= 0}" th:text="${p.nomeCompleto() + ' · ' + p.codigo + ' (' + @fmt.qty(p.estoqueAtual) + ' ' + p.unidade + ' em estoque)'}"></option>
         </optgroup></select></div>
-      <div class="field"><label for="r-qtd">Quantidade</label><input id="r-qtd" name="quantidade" type="number" step="0.01" min="0.01" value="1" required></div>
+      <div class="field"><label for="r-qtd">Quantidade</label><input id="r-qtd" name="quantidade" type="number" step="0.01" min="0.01" value="1" required></div><div class="field"><label>Data e hora da retirada</label><input name="ocorridoEm" type="datetime-local" required></div>
       <div class="field"><label for="r-resp">Entregue por</label><select id="r-resp" name="responsavel" required data-combobox aria-label="Entregue por"><option value="">Quem do estoque entregou</option><option th:each="f:${funcionarios}" th:value="${f.name}" th:text="${f.name}"></option></select></div>
       <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Registrar retirada</button></div>
     </form>

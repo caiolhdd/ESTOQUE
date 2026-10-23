@@ -6,16 +6,16 @@
   <title th:text="${title + ' · Armazém'}">Armazém</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <link rel="stylesheet" th:href="@{/css/app.css(v='ui-20261023-3')}">
   <link rel="stylesheet" th:href="@{/css/combobox.css}">
   <script>try{if(localStorage.getItem('sidebar')==='recolhida')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
   <script th:src="@{/js/combobox.js}" defer></script>
-  <script th:src="@{/js/app.js}" defer></script>
+  <script th:src="@{/js/app.js(v='ui-20261023-3')}" defer></script>
 </head>
 <body>
 
 <th:block th:fragment="shell">
-  <th:block th:with="itens=${ {{'painel','/','Painel','grid','Operação'},{'atendimentos','/atendimentos','Atendimentos','route','Operação'},{'estoque','/estoque','Estoque','box','Operação'},{'movimentos','/movimentos','Movimentações','arrows','Operação'},{'recebimentos','/recebimentos','Recebimentos','inbox','Compras'},{'pendencias','/pendencias','Pendências','flag','Compras'},{'funcionarios','/funcionarios','Funcionários','users','Cadastros'},{'clientes','/clientes','Clientes','building','Cadastros'}} }">
+  <th:block th:with="itens=${ {{'painel','/','Painel','grid','Operação'},{'atendimentos','/atendimentos','Atendimentos','route','Operação'},{'posses','/posses','Posses de técnicos','briefcase','Operação'},{'estoque','/estoque','Estoque','box','Operação'},{'movimentos','/movimentos','Movimentações','arrows','Operação'},{'recebimentos','/recebimentos','Recebimentos','inbox','Compras'},{'pendencias','/pendencias','Pendências','flag','Compras'},{'funcionarios','/funcionarios','Funcionários','users','Cadastros'},{'clientes','/clientes','Clientes','building','Cadastros'}} }">
   <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
     <div class="sidebar-header"><a class="brand" th:href="@{/}"><span class="brand-mark"><svg th:replace="~{fragments :: icon('box')}"></svg></span><span class="label">Armazém</span></a></div>
     <div class="sidebar-content">
@@ -23,6 +23,10 @@
         <div class="sidebar-group-label" th:text="${g}">Grupo</div>
         <nav class="nav">
           <a th:each="n:${itens}" th:if="${n[4] == g}" th:href="@{${n[1]}}" th:title="${n[2]}" th:attr="aria-current=${pagina == n[0]} ? 'page' : null"><svg th:replace="~{fragments :: icon(${n[3]})}"></svg><span class="label" th:text="${n[2]}"></span></a>
+        </nav>
+        <nav class="nav" th:if="${g == 'Cadastros'}">
+          <a th:href="@{/usuarios}" title="Usuários"><svg th:replace="~{fragments :: icon('users')}"></svg><span class="label">Usuários</span></a>
+          <a th:href="@{/auditoria}" title="Histórico"><svg th:replace="~{fragments :: icon('clock')}"></svg><span class="label">Histórico</span></a>
         </nav>
       </div>
     </div>
@@ -33,7 +37,13 @@
     <button class="icon-btn" type="button" data-sidebar-toggle aria-controls="sidebar" aria-label="Abrir ou recolher o menu"><svg th:replace="~{fragments :: icon('panel')}"></svg></button>
     <span class="sep"></span>
     <span class="topbar-title" th:each="n:${itens}" th:if="${pagina == n[0]}" th:text="${n[2]}"></span>
+    <form method="post" action="/logout" style="margin-left:auto"><button class="btn ghost sm" type="submit">Sair</button></form>
   </header>
+  <dialog id="dlg-alerta" class="alert-dialog" aria-labelledby="dlg-alerta-t" aria-describedby="dlg-alerta-d">
+    <div class="alert-dialog-icon" data-alerta-icon aria-hidden="true">!</div>
+    <div class="alert-dialog-content"><h2 id="dlg-alerta-t">Confirmação</h2><p id="dlg-alerta-d"></p></div>
+    <div class="alert-dialog-actions"><button class="btn ghost" type="button" data-alerta-cancelar>Continuar editando</button><button class="btn danger" type="button" data-alerta-confirmar>Sair sem salvar</button></div>
+  </dialog>
   </th:block>
 </th:block>
 
@@ -55,7 +65,7 @@
       <figcaption><span class="badge brand" th:if="${f.primary}">Principal</span><span class="sub" th:text="${(f.caption != null ? f.caption + ' · ' : '') + f.uploadedBy + ' · ' + #temporals.format(f.uploadedAt,'dd/MM/yy HH:mm')}"></span>
         <span class="photo-actions">
           <form th:unless="${f.primary}" method="post" th:action="@{/fotos/{id}/principal(id=${f.id})}"><input type="hidden" name="voltar" th:value="${voltar}"><button class="btn ghost sm" type="submit">Tornar principal</button></form>
-          <form method="post" th:action="@{/fotos/{id}/excluir(id=${f.id})}" onsubmit="return confirm('Excluir esta foto?')"><input type="hidden" name="voltar" th:value="${voltar}"><button class="btn ghost sm" type="submit">Excluir</button></form>
+          <form method="post" th:action="@{/fotos/{id}/excluir(id=${f.id})}" data-confirm="Excluir esta foto? Esta ação não pode ser desfeita."><input type="hidden" name="voltar" th:value="${voltar}"><button class="btn ghost sm" type="submit">Excluir</button></form>
         </span></figcaption>
     </figure>
   </div>
@@ -63,9 +73,9 @@
     <div class="card-head"><h2>Adicionar foto</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
     <form class="card-body form" method="post" th:action="@{/fotos}" enctype="multipart/form-data">
       <input type="hidden" name="donoTipo" th:value="${donoTipo}"><input type="hidden" name="donoId" th:value="${donoId}"><input type="hidden" name="voltar" th:value="${voltar}">
-      <div class="field full"><label>Foto <span class="hint">(JPEG, PNG ou WebP, até 10 MB)</span></label><input name="arquivo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required></div>
+      <div class="field full"><label>Fotos <span class="hint">(arraste várias ou selecione; JPEG, PNG ou WebP, até 10 MB cada)</span></label><div class="area-arrastar" data-area-arrastar><span>Arraste várias fotos aqui ou clique para selecionar</span><input name="arquivos" type="file" accept="image/jpeg,image/png,image/webp" multiple required><div class="arquivos-selecionados" data-arquivos-selecionados></div></div></div>
       <div class="field"><label>Legenda <span class="hint">(opcional)</span></label><input name="legenda" maxlength="250"></div>
-      <div class="field"><label>Enviada por</label><input name="enviadoPor" maxlength="120" required></div>
+      <div class="field full"><span class="hint">O usuário logado será registrado automaticamente.</span></div>
       <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Enviar</button></div>
     </form>
   </dialog>

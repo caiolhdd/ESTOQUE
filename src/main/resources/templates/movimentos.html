@@ -36,20 +36,25 @@
   </div>
 
   <section class="card"><div class="table-wrap"><table class="responsive data-table" id="tabela-movimentos">
-    <thead><tr><th data-sort="text">Item</th><th data-sort="date">Data</th><th data-sort="text">Motivo</th><th class="num" data-sort="num">Qtd.</th><th>Condição</th><th data-sort="text">Origem / destino</th><th data-sort="text">Técnico</th><th data-sort="text">Responsável</th><th>Documento</th></tr></thead>
+    <thead><tr><th data-sort="text">Item</th><th data-sort="text">Modelo</th><th data-sort="date">Data</th><th data-sort="text">Hora</th><th data-sort="text">Operação</th><th data-sort="text">Motivo</th><th class="num" data-sort="num">Quantidade</th><th>Condição</th><th data-sort="text">Origem / destino</th><th data-sort="text">Técnico</th><th data-sort="text">Responsável</th><th data-sort="text">Documento</th><th>Observação</th><th>Ações</th></tr></thead>
     <tbody id="movs">
-      <tr th:each="x:${movimentos}" th:attr="data-state=${x.tipo},data-motivo=${x.motivo},data-condicao=${x.condicao},data-local=${x.origemDestino != null ? #strings.toLowerCase(#strings.trim(x.origemDestino)) : ''},data-search=${#strings.toLowerCase(x.produto.codigo+' '+x.produto.nome+' '+(x.produto.fabricante?:'')+' '+(x.origemDestino?:'')+' '+x.responsavel+' '+(x.funcionario?:'')+' '+(x.documento?:''))}">
+      <tr th:each="x:${movimentos}" th:attr="data-state=${x.tipo},data-motivo=${x.motivo},data-condicao=${x.condicao},data-local=${x.origemDestino != null ? #strings.toLowerCase(#strings.trim(x.origemDestino)) : ''},data-search=${#strings.toLowerCase(x.produto.codigo+' '+x.produto.nome+' '+(x.produto.fabricante?:'')+' '+(x.modelo?:'')+' '+(x.origemDestino?:'')+' '+x.responsavel+' '+(x.funcionario?:'')+' '+(x.documento?:'')+' '+(x.observacao?:''))}">
         <td class="lead"><span class="strong" th:text="${x.produto.nome}">Item</span><span class="sub" th:text="${x.produto.codigo + (x.produto.fabricante != null ? ' · ' + x.produto.fabricante : '')}">SKU</span></td>
-        <td data-label="Data" th:attr="data-value=${x.realizadoEm}" th:text="${#temporals.format(x.realizadoEm,'dd/MM/yyyy HH:mm')}">—</td>
-        <td data-label="Motivo"><span class="badge" th:classappend="${x.tipo.name() == 'ENTRADA'} ? 'ok' : 'warn'" th:text="${@fmt.reason(x.motivo)}">—</span></td>
+        <td data-label="Modelo" th:text="${x.modelo?:'Saldo geral'}">Saldo geral</td>
+        <td data-label="Data" th:attr="data-value=${#temporals.format(x.realizadoEm,'yyyy-MM-dd')}" th:text="${#temporals.format(x.realizadoEm,'dd/MM/yyyy')}">—</td>
+        <td data-label="Hora" th:attr="data-value=${#temporals.format(x.realizadoEm,'HH:mm:ss')}" th:text="${#temporals.format(x.realizadoEm,'HH:mm')}">—</td>
+        <td data-label="Operação"><span class="badge" th:classappend="${x.tipo.name() == 'ENTRADA'} ? 'ok' : 'warn'" th:text="${x.tipo.name() == 'ENTRADA' ? 'Entrada' : 'Saída'}">—</span></td>
+        <td data-label="Motivo"><span class="badge" th:classappend="${x.motivo.name() == 'AJUSTE_DEVOLUCAO'} ? 'info' : (${x.tipo.name() == 'ENTRADA'} ? 'ok' : 'warn')" th:text="${@fmt.reason(x.motivo)}">—</span><span class="sub" th:if="${x.motivo.name() == 'AJUSTE_DEVOLUCAO'}">Correção que desfaz a devolução anterior</span></td>
         <td data-label="Quantidade" class="num strong" th:attr="data-value=${x.tipo.name() == 'ENTRADA' ? x.quantidade : x.quantidade.negate()}" th:text="${(x.tipo.name() == 'ENTRADA' ? '+' : '−') + @fmt.qty(x.quantidade) + ' ' + x.produto.unidade}">0</td>
         <td data-label="Condição"><span th:if="${x.condicao != null and x.condicao.name() == 'DEFEITO'}" class="badge warn">Com defeito</span><span th:if="${x.condicao != null and x.condicao.name() == 'BOM'}" class="badge ok">Bom</span><span th:if="${x.condicao == null}">—</span></td>
         <td data-label="Origem / destino" th:text="${x.origemDestino?:'—'}">—</td>
         <td data-label="Técnico" th:text="${x.funcionario?:'—'}">—</td>
         <td data-label="Responsável" th:text="${x.responsavel}">—</td>
         <td data-label="Documento" th:text="${x.documento?:'—'}">—</td>
+        <td data-label="Observação" class="stack" th:text="${x.observacao?:'—'}">—</td>
+        <td data-label="Ação"><a th:if="${x.atendimentoId != null and x.motivo.name() == 'DEVOLUCAO_FUNCIONARIO'}" class="btn ghost sm" th:href="@{|/atendimentos/${x.atendimentoId}#devolucao-${x.produto.id}|}">Corrigir devolução</a><a th:if="${x.atendimentoId != null and x.motivo.name() != 'DEVOLUCAO_FUNCIONARIO'}" class="btn ghost sm" th:href="@{/atendimentos/{id}(id=${x.atendimentoId})}">Abrir atendimento</a></td>
       </tr>
-      <tr th:if="${movimentos.isEmpty()}"><td colspan="9" class="empty">Ainda não há movimentações.</td></tr>
+      <tr th:if="${movimentos.isEmpty()}"><td colspan="14" class="empty">Ainda não há movimentações.</td></tr>
     </tbody>
   </table></div></section>
 
@@ -61,6 +66,7 @@
         <option th:each="m:${motivos}" th:value="${m}" th:text="${@fmt.reason(m)}"
                 th:attr="data-tipos=${m.name() == 'AJUSTE_MANUAL'} ? 'ENTRADA SAIDA' : (${m.name() == 'COMPRA' or m.name() == 'DEVOLUCAO'} ? 'ENTRADA' : 'SAIDA')"></option></select></div>
       <div class="field full"><label for="m-item">Item</label><select id="m-item" name="productId" required data-combobox aria-label="Item"><option value="">Selecione</option><option th:each="p:${produtos}" th:value="${p.id}" th:text="${p.nomeCompleto()+' · '+p.codigo+' ('+@fmt.qty(p.estoqueAtual)+' '+p.unidade+')'}"></option></select></div>
+      <div class="field full" data-fluxo-atendimento hidden><div class="notice"><strong>Saída por atendimento</strong><span class="sub">Continue pelo processo de atendimento para informar cliente, técnico, tipo, datas, itens e fotos.</span><a class="btn sm" th:href="@{/atendimentos}">Abrir atendimentos</a></div></div>
       <div class="field"><label for="m-qtd">Quantidade</label><input id="m-qtd" name="quantity" type="number" step="0.01" min="0.01" required></div>
       <div class="field" data-when="ENTRADA"><label for="m-cond">Condição do item</label><select id="m-cond" name="condicao"><option value="">Não informada</option><option value="BOM">Bom estado</option><option value="DEFEITO">Com defeito</option></select></div>
       <div class="field"><label for="m-od"><span data-od-label>Origem</span> <span class="hint">(cliente, fornecedor ou local)</span></label>

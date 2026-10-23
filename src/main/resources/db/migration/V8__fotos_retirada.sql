@@ -1,0 +1,2 @@
+ALTER TABLE foto DROP CONSTRAINT IF EXISTS foto_dono_tipo_check;
+ALTER TABLE foto ADD CONSTRAINT foto_dono_tipo_check CHECK (dono_tipo IN ('ITEM','RECEBIMENTO','DEVOLUCAO','RETIRADA'));

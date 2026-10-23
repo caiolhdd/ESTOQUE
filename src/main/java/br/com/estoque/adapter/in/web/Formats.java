@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component; import java.math.BigDecimal; im
     return switch(r){
       case COMPRA->"Compra"; case VENDA->"Venda"; case DEVOLUCAO->"Devolução de cliente"; case DEVOLUCAO_FORNECEDOR->"Devolução ao fornecedor";
       case PERDA->"Perda / avaria"; case TRANSFERENCIA->"Transferência"; case AJUSTE_MANUAL->"Ajuste de inventário";
-      case RETIRADA_FUNCIONARIO->"Retirada por técnico"; case DEVOLUCAO_FUNCIONARIO->"Devolução de técnico"; case REPOSICAO_FORNECEDOR->"Reposição do fornecedor"; case LEGADO->"Registro antigo";
+      case RETIRADA_FUNCIONARIO->"Retirada por técnico"; case DEVOLUCAO_FUNCIONARIO->"Devolução de técnico"; case AJUSTE_DEVOLUCAO->"Desfazimento de devolução anterior"; case REPOSICAO_FORNECEDOR->"Reposição do fornecedor"; case LEGADO->"Registro antigo";
     };
   }
 }

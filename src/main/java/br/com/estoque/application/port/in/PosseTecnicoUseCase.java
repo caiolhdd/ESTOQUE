@@ -1,0 +1,3 @@
+package br.com.estoque.application.port.in;
+import br.com.estoque.domain.fieldservice.PosseTecnico; import java.math.BigDecimal; import java.time.LocalDate; import java.time.LocalTime; import java.util.List;
+public interface PosseTecnicoUseCase { PosseTecnico criar(Long tecnicoId,LocalDate data,LocalTime hora,String observacao,List<Item> itens,String responsavel); PosseTecnico devolver(Long posseId,Long productId,BigDecimal quantidade,String responsavel); PosseTecnico usar(Long posseId,Long productId,BigDecimal quantidade); PosseTecnico relacionar(Long posseId,Long productId,Long atendimentoId,BigDecimal quantidade); List<PosseTecnico> listar(); record Item(Long productId,BigDecimal quantidade){} }

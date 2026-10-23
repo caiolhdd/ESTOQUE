@@ -47,6 +47,15 @@ public final class Product {
   }
   /** Ligar exige que as unidades em estoque tenham número de série cadastrado; quem verifica é o caso de uso. */
   public Product withSerialControl(boolean serialized){return restore(id,sku,name,category,unit,stockOnHand,minimumStock,active,kind,serialized,averageCost,manufacturer);}
+  /** Atualiza somente o cadastro. Saldo, custo médio e histórico de movimentos permanecem intactos. */
+  public Product editarCadastro(String novoSku,String novoNome,String novaCategoria,String novaUnidade,
+                                BigDecimal novoMinimo,ItemKind novoTipo,boolean novoControlaSerie,
+                                Manufacturer novoFabricante){
+    return new Product(id,novoSku,novoNome,novaCategoria,novaUnidade,stockOnHand,novoMinimo,active,
+      novoTipo,novoControlaSerie,averageCost,novoFabricante);
+  }
+  public Product desativar(){return restore(id,sku,name,category,unit,stockOnHand,minimumStock,false,kind,serialized,averageCost,manufacturer);}
+  public Product reativar(){return restore(id,sku,name,category,unit,stockOnHand,minimumStock,true,kind,serialized,averageCost,manufacturer);}
   public BigDecimal stockValue(){return stockOnHand.multiply(averageCost);}
   private Product with(BigDecimal balance,BigDecimal average) { return restore(id,sku,name,category,unit,balance,minimumStock,active,kind,serialized,average,manufacturer); }
   private static String required(String value,String label) { if(value==null||value.isBlank()) throw new IllegalArgumentException(label+" é obrigatório."); return value.trim(); }

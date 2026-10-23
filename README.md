@@ -41,3 +41,22 @@ Depois `mvn spring-boot:run` e acesse http://localhost:8081. As tabelas são cri
 Páginas: Painel, Atendimentos, Estoque, Movimentações, Funcionários e Clientes. No celular, a navegação fica na barra inferior e as tabelas viram cartões.
 
 API: `GET /api/produtos`, `GET /api/movimentos` e `GET /api/atendimentos`.
+
+## Testes E2E com Playwright
+
+Instale as dependências e o navegador uma vez:
+
+```powershell
+npm install
+npx playwright install chromium
+```
+
+Execute os testes autenticados informando um usuário do sistema:
+
+```powershell
+$env:E2E_LOGIN = 'seu-login'
+$env:E2E_PASSWORD = 'sua-senha'
+npm run test:e2e
+```
+
+Para abrir o modo visual/interativo: `npm run test:e2e:ui`. Em caso de falha, o relatório fica em `playwright-report` e pode ser aberto com `npm run test:e2e:report`.

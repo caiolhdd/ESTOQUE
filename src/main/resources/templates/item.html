@@ -10,12 +10,19 @@
   </div>
   <th:block th:replace="~{fragments :: flash}"></th:block>
 
+  <div class="actions" style="margin-bottom:18px"><button class="btn" type="button" data-open="dlg-editar-item">Editar cadastro</button><form th:if="${p.ativo}" method="post" th:action="@{/produtos/{id}/desativar(id=${p.id})}" data-confirm="Desativar este item? O histórico será preservado."><button class="btn ghost" type="submit">Desativar</button></form><form th:unless="${p.ativo}" method="post" th:action="@{/produtos/{id}/reativar(id=${p.id})}"><button class="btn" type="submit">Reativar</button></form><span th:if="${!p.ativo}" class="badge warn">Desativado</span></div>
+
   <section class="card" style="margin-bottom:18px">
     <dl class="summary" style="margin:0">
       <div><dt>Saldo no estoque</dt><dd th:classappend="${p.repor()} ? 'warn-text'" th:text="${@fmt.qty(p.estoqueAtual) + ' ' + p.unidade + (p.repor() ? ' · repor' : '')}">0</dd></div>
       <div><dt>Custo médio</dt><dd th:text="${@fmt.money(p.custoMedio)} + ' /' + ${p.unidade}">—</dd></div>
       <div><dt>Valor em estoque</dt><dd th:text="${@fmt.money(p.estoqueAtual.multiply(p.custoMedio))}">—</dd></div>
     </dl>
+  </section>
+
+  <section class="card" style="margin-bottom:18px">
+    <div class="card-head"><div><h2>Saldo por modelo</h2><p class="sub" th:if="${modelos.isEmpty()}">Este produto ainda não possui modelos. O ajuste será feito no saldo geral.</p><p class="sub" th:unless="${modelos.isEmpty()}">O saldo geral é a soma dos saldos abaixo. Cada modelo pode ser ajustado separadamente.</p></div><div class="actions"><a class="btn ghost" th:href="@{/estoque/{id}/modelos(id=${p.id})}">Gerenciar modelos</a><a class="btn" th:href="@{/estoque/{id}/unidades(id=${p.id})}">Unidades, números de série e fotos</a><button class="btn ghost" type="button" data-open="dlg-saldo">Ajustar saldo</button></div></div>
+    <div class="table-wrap" th:unless="${modelos.isEmpty()}"><table class="responsive"><thead><tr><th>Modelo</th><th>Descrição</th><th class="num">Saldo</th><th>Situação</th></tr></thead><tbody><tr th:each="m:${modelos}"><td class="strong" th:text="${m.nome}">Modelo</td><td th:text="${m.descricao?:'—'}">—</td><td class="num strong" th:text="${@fmt.qty(m.estoqueAtual)+' '+p.unidade}">0</td><td><span class="badge" th:classappend="${m.ativo} ? 'ok' : 'warn'" th:text="${m.ativo ? 'Ativo' : 'Inativo'}">Ativo</span></td></tr></tbody></table></div>
   </section>
 
   <div th:replace="~{fragments :: photos(${fotos}, 'ITEM', ${p.id}, ${'/estoque/' + p.id}, 'Fotos do item')}"></div>
@@ -30,6 +37,33 @@
       <li th:if="${movimentos.isEmpty()}" class="empty" style="display:block">Nenhuma movimentação deste item.</li>
     </ul>
   </section>
+  <dialog id="dlg-editar-item" aria-labelledby="dlg-editar-item-t">
+    <div class="card-head"><h2 id="dlg-editar-item-t">Editar cadastro do item</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <form class="card-body form" method="post" th:action="@{/produtos/{id}(id=${p.id})}">
+      <div class="field full"><label>Tipo</label><select name="tipoItem"><option th:each="t:${tiposItem}" th:value="${t}" th:text="${t}" th:selected="${t == p.tipoItem}"></option></select></div>
+      <div class="field"><label>Código / SKU</label><input name="codigo" maxlength="60" required th:value="${p.codigo}"></div>
+      <div class="field"><label>Nome</label><input name="nome" maxlength="160" required th:value="${p.nome}"></div>
+      <div class="field"><label>Fabricante</label><input name="fabricante" maxlength="80" th:value="${p.fabricante}"></div>
+      <div class="field"><label>Categoria</label><input name="categoria" maxlength="100" th:value="${p.categoria}"></div>
+      <div class="field"><label>Unidade</label><select name="unidade"><option value="UN" th:selected="${p.unidade == 'UN'}">Unidade (UN)</option><option value="CX" th:selected="${p.unidade == 'CX'}">Caixa (CX)</option><option value="PCT" th:selected="${p.unidade == 'PCT'}">Pacote (PCT)</option><option value="KG" th:selected="${p.unidade == 'KG'}">Quilograma (KG)</option><option value="L" th:selected="${p.unidade == 'L'}">Litro (L)</option><option value="M" th:selected="${p.unidade == 'M'}">Metro (M)</option></select></div>
+      <div class="field"><label>Nível mínimo</label><input name="estoqueMinimo" type="number" step="0.01" min="0" required th:value="${p.estoqueMinimo}"></div>
+      <label class="field full check"><input type="hidden" name="controlaSerie" value="false"><input type="checkbox" name="controlaSerie" value="true" th:checked="${p.controlaSerie}"> Controlar unidades por número de série</label>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar alterações</button></div>
+    </form>
+  </dialog>
+  <dialog id="dlg-saldo" aria-labelledby="dlg-saldo-t">
+    <div class="card-head"><div><h2 id="dlg-saldo-t">Ajustar saldo</h2><p>Informe o saldo físico encontrado. O sistema registra somente a diferença como movimento de ajuste.</p></div><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <form class="card-body form" method="post" th:action="@{/estoque/{id}/saldo(id=${p.id})}">
+      <div class="field full"><label>Modelo</label><select name="modeloId" th:disabled="${modelos.isEmpty()}"><option value="" th:if="${modelos.isEmpty()}">Saldo geral do produto</option><option th:each="m:${modelos}" th:value="${m.id}" th:text="${m.nome+' — saldo atual: '+@fmt.qty(m.estoqueAtual)+' '+p.unidade}"></option></select><span class="sub" th:if="${!modelos.isEmpty()}">Como há modelos cadastrados, selecione qual deles foi contado.</span></div>
+      <div class="field"><label>Saldo físico desejado</label><input name="saldoDesejado" type="number" step="0.01" min="0" required></div>
+      <div class="field"><label>Data</label><input name="data" type="date" th:value="${#temporals.format(#temporals.createNow(),'yyyy-MM-dd')}" required></div>
+      <div class="field"><label>Hora</label><input name="hora" type="time" th:value="${#temporals.format(#temporals.createNow(),'HH:mm')}" required></div>
+      <div class="field"><label>Responsável</label><input name="responsavel" required list="m-funcionarios" placeholder="Funcionário"></div>
+      <div class="field full"><label>Observação</label><input name="observacao" maxlength="500" placeholder="Ex.: contagem física do almoxarifado"></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar ajuste</button></div>
+    </form>
+  </dialog>
+  <datalist id="m-funcionarios"><option th:each="f:${funcionarios}" th:value="${f}"></option></datalist>
 </main></div>
 </body>
 </html>

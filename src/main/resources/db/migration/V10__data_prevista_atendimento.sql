@@ -1,0 +1,1 @@
+ALTER TABLE atendimento ADD COLUMN data_atendimento DATE NOT NULL DEFAULT CURRENT_DATE;

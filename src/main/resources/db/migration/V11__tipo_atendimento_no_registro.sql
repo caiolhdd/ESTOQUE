@@ -1,0 +1,1 @@
+ALTER TABLE atendimento ADD COLUMN tipo VARCHAR(120) NOT NULL DEFAULT 'Não informado';

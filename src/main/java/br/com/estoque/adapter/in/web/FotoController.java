@@ -9,7 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeUnit; import java.util.List;
 
 import static br.com.estoque.adapter.in.web.WebActions.*;
 
@@ -18,9 +18,9 @@ public class FotoController {
   private final PhotoUseCase photos;
   public FotoController(PhotoUseCase photos){this.photos=photos;}
 
-  @PostMapping("/fotos") public String upload(@RequestParam Photo.OwnerType donoTipo,@RequestParam Long donoId,@RequestParam(required=false) MultipartFile arquivo,
-                                              @RequestParam(required=false) String legenda,@RequestParam(required=false) String enviadoPor,@RequestParam(required=false) String voltar,RedirectAttributes flash){
-    return run(flash,localPath(voltar,"/"),"Foto enviada.",()->photos.upload(new Photo.Owner(donoTipo,donoId),bytes(arquivo),legenda,enviadoPor));
+  @PostMapping("/fotos") public String upload(@RequestParam Photo.OwnerType donoTipo,@RequestParam Long donoId,@RequestParam(name="arquivos",required=false) List<MultipartFile> arquivos,
+                                              @RequestParam(required=false) String legenda,@RequestParam(required=false) String voltar,jakarta.servlet.http.HttpSession sessao,RedirectAttributes flash){
+    return run(flash,localPath(voltar,"/"),"Fotos enviadas.",()->{if(arquivos==null||arquivos.isEmpty())throw new IllegalArgumentException("Selecione pelo menos uma foto.");String usuario=(String)sessao.getAttribute("usuario");if(usuario==null)throw new IllegalArgumentException("Sessão expirada. Entre novamente.");for(MultipartFile arquivo:arquivos)photos.upload(new Photo.Owner(donoTipo,donoId),bytes(arquivo),legenda,usuario);return null;});
   }
   @PostMapping("/fotos/{id}/principal") public String primary(@PathVariable Long id,@RequestParam(required=false) String voltar,RedirectAttributes flash){
     return run(flash,localPath(voltar,"/"),"Foto principal alterada.",()->photos.makePrimary(id));

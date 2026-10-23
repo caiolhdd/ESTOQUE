@@ -1,0 +1,3 @@
+package br.com.estoque.adapter.out.persistence;
+/** Adaptador responsável por persistir o histórico de alterações. */
+public final class ServicoAuditoria { private final SpringDataAuditoriaRepository auditorias; public ServicoAuditoria(SpringDataAuditoriaRepository auditorias){this.auditorias=auditorias;} public void registrar(String entidade,Long entidadeId,String campo,String anterior,String novo){auditorias.save(new AuditoriaJpaEntity(null,entidade,entidadeId,campo,anterior,novo));} public void registrar(Long usuarioId,String entidade,Long entidadeId,String campo,String anterior,String novo){auditorias.save(new AuditoriaJpaEntity(usuarioId,entidade,entidadeId,campo,anterior,novo));} }

@@ -5,5 +5,8 @@ data/
 .idea/
 .vscode/
 *.iml
+node_modules/
+playwright-report/
+test-results/
 arquivos/
 iniciar.ps1

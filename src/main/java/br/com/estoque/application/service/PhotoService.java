@@ -50,7 +50,8 @@ public final class PhotoService implements PhotoUseCase {
     boolean exists=switch(o.type()){
       case ITEM->products.findById(o.id()).isPresent();
       case RECEBIMENTO->receipts.findById(o.id()).isPresent();
-      case DEVOLUCAO->calls.findById(o.id()).isPresent();
+      case RETIRADA->calls.findById(o.id()/1_000_000L).isPresent();
+      case DEVOLUCAO->calls.findById(o.id()>1_000_000L?o.id()/1_000_000L:o.id()).isPresent();
     };
     if(!exists)throw new IllegalArgumentException("O registro da foto não existe.");
   }
