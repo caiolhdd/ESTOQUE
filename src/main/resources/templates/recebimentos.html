@@ -6,7 +6,7 @@
 <div class="main"><main class="page">
   <div class="page-head">
     <div><h1>Recebimentos</h1><p>Entrada de mercadoria pela NF-e: importe o XML, confira e confirme.</p></div>
-    <div class="actions"><a class="btn ghost" th:href="@{/pendencias}"><svg th:replace="~{fragments :: icon('flag')}"></svg>Pendências</a><button class="btn" type="button" data-open="dlg-xml"><svg th:replace="~{fragments :: icon('inbox')}"></svg>Importar XML</button></div>
+    <div class="actions"><a class="btn ghost" th:href="@{/pendencias}"><svg th:replace="~{fragments :: icon('flag')}"></svg>Pendências</a><a class="btn ghost" th:href="@{/movimentos/lote(tipo=ENTRADA)}"><svg th:replace="~{fragments :: icon('plus')}"></svg>Recebimento manual</a><button class="btn" type="button" data-open="dlg-xml"><svg th:replace="~{fragments :: icon('inbox')}"></svg>Importar XML</button></div>
   </div>
   <th:block th:replace="~{fragments :: flash}"></th:block>
 

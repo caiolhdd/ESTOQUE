@@ -29,7 +29,7 @@
     </section>
 
     <section class="card">
-      <div class="card-head"><div><h2>Itens</h2><p class="sub">Para itens com número de série, informe um número por linha; a quantidade acompanha.</p></div><button class="btn ghost" type="button" data-lote-add><svg th:replace="~{fragments :: icon('plus')}"></svg>Adicionar item</button></div>
+      <div class="card-head"><div><h2>Itens</h2><p class="sub">Para itens com número de série, informe um número por linha; a quantidade acompanha.</p></div><div class="actions"><button th:if="${tipo.name() == 'ENTRADA'}" class="btn ghost" type="button" data-open="dlg-item" title="Cadastrar uma peça que ainda não existe no estoque">Item novo</button><button class="btn ghost" type="button" data-lote-add><svg th:replace="~{fragments :: icon('plus')}"></svg>Adicionar item</button></div></div>
       <div class="card-body" data-lote-linhas>
         <div class="form lote-linha" data-lote-linha>
           <div class="field full"><label>Item</label><select name="produtoId" required data-lote-item><option value="">Selecione</option>
@@ -44,6 +44,7 @@
       <div class="card-body"><div class="form-actions"><a class="btn ghost" th:href="@{/movimentos}">Cancelar</a><button class="btn" type="submit" th:text="${tipo.name() == 'ENTRADA'} ? 'Registrar entrada' : 'Registrar saída'">Registrar</button></div></div>
     </section>
   </form>
+<th:block th:if="${tipo.name() == 'ENTRADA'}"><dialog th:replace="~{fragments :: dlgNovoItem}"></dialog></th:block>
 </main></div>
 <script>
 (()=>{const form=document.querySelector('[data-lote]');if(!form)return;const saida=form.tipo.value==='SAIDA';const lista=form.querySelector('[data-lote-linhas]');const modelo=lista.firstElementChild.cloneNode(true);
@@ -56,6 +57,13 @@
     linha.querySelector('[data-lote-remover]').addEventListener('click',()=>{if(lista.children.length>1)linha.remove()});};
   ligar(lista.firstElementChild);
   form.querySelector('[data-lote-add]').addEventListener('click',()=>{const n=modelo.cloneNode(true);lista.append(n);ligar(n);n.querySelector('select').focus()});
+  // Item novo: cadastra sem sair da tela e já coloca na caixa.
+  const dlg=document.getElementById('dlg-item'),novo=dlg?.querySelector('form');
+  novo?.addEventListener('submit',async e=>{e.preventDefault();const r=await fetch('/api/produtos',{method:'POST',body:new URLSearchParams(new FormData(novo))});if(!r.ok){alert(await r.text()||'Não foi possível cadastrar o item.');return;}
+    const p=await r.json(),op=()=>{const o=new Option(p.nome+' · '+p.codigo+' · saldo 0 '+p.unidade,p.id);o.dataset.serie=p.controlaSerie;return o;};
+    modelo.querySelector('[data-lote-item]').append(op());lista.querySelectorAll('[data-lote-item]').forEach(s=>s.append(op()));
+    let linha=[...lista.children].find(l=>!l.querySelector('[data-lote-item]').value);if(!linha){linha=modelo.cloneNode(true);lista.append(linha);ligar(linha);}
+    const sel=linha.querySelector('[data-lote-item]');sel.value=p.id;sel.dispatchEvent(new Event('change'));novo.reset();dlg.close();linha.querySelector(p.controlaSerie?'textarea':'[name=quantidade]').focus();});
 })();
 </script>
 </body>
