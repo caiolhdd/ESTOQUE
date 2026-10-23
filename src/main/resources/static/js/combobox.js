@@ -90,7 +90,7 @@ function combobox(sel){
   });
   document.addEventListener('click',e=>{if(!wrap.contains(e.target))close();});
   sel.addEventListener('invalid',()=>btn.classList.add('combo-invalid'));
-  sel.addEventListener('change',()=>btn.classList.remove('combo-invalid'));
+  sel.addEventListener('change',()=>{btn.classList.remove('combo-invalid');label();});
   label();
 }
 document.querySelectorAll('select[data-combobox]').forEach(combobox);

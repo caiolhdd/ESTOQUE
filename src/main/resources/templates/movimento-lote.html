@@ -32,7 +32,7 @@
       <div class="card-head"><div><h2>Itens</h2><p class="sub">Para itens com número de série, informe um número por linha; a quantidade acompanha.</p></div><div class="actions"><button th:if="${tipo.name() == 'ENTRADA'}" class="btn ghost" type="button" data-open="dlg-item" title="Cadastrar uma peça que ainda não existe no estoque">Item novo</button><button class="btn ghost" type="button" data-lote-add><svg th:replace="~{fragments :: icon('plus')}"></svg>Adicionar item</button></div></div>
       <div class="card-body" data-lote-linhas>
         <div class="form lote-linha" data-lote-linha>
-          <div class="field full"><label>Item</label><select name="produtoId" required data-lote-item><option value="">Selecione</option>
+          <div class="field full"><label>Item</label><select name="produtoId" required data-lote-item data-combobox><option value="">Selecione</option>
             <option th:each="p:${produtos}" th:value="${p.id}" th:text="${p.nome + ' · ' + p.codigo + ' · saldo ' + @fmt.qty(p.estoqueAtual) + ' ' + p.unidade}" th:attr="data-serie=${p.controlaSerie},data-disponiveis=${disponiveis.get(p.id)}"></option></select></div>
           <div class="field" data-lote-modelo hidden><label>Modelo</label><select name="modeloId"><option value="">Selecione</option><option th:each="m:${modelos}" th:if="${m.ativo}" th:value="${m.id}" th:text="${m.nome}" th:attr="data-produto=${m.produtoId}"></option></select></div>
           <div class="field"><label>Quantidade</label><input name="quantidade" type="number" step="0.01" min="0.01" required></div>
@@ -56,13 +56,14 @@
     txt.addEventListener('input',contar);
     linha.querySelector('[data-lote-remover]').addEventListener('click',()=>{if(lista.children.length>1)linha.remove()});};
   ligar(lista.firstElementChild);
-  form.querySelector('[data-lote-add]').addEventListener('click',()=>{const n=modelo.cloneNode(true);lista.append(n);ligar(n);n.querySelector('select').focus()});
+  const nova=()=>{const n=modelo.cloneNode(true);lista.append(n);ligar(n);combobox(n.querySelector('[data-lote-item]'));return n;};
+  form.querySelector('[data-lote-add]').addEventListener('click',()=>nova().querySelector('.combo-trigger').focus());
   // Item novo: cadastra sem sair da tela e já coloca na caixa.
   const dlg=document.getElementById('dlg-item'),novo=dlg?.querySelector('form');
   novo?.addEventListener('submit',async e=>{e.preventDefault();const r=await fetch('/api/produtos',{method:'POST',body:new URLSearchParams(new FormData(novo))});if(!r.ok){alert(await r.text()||'Não foi possível cadastrar o item.');return;}
     const p=await r.json(),op=()=>{const o=new Option(p.nome+' · '+p.codigo+' · saldo 0 '+p.unidade,p.id);o.dataset.serie=p.controlaSerie;return o;};
     modelo.querySelector('[data-lote-item]').append(op());lista.querySelectorAll('[data-lote-item]').forEach(s=>s.append(op()));
-    let linha=[...lista.children].find(l=>!l.querySelector('[data-lote-item]').value);if(!linha){linha=modelo.cloneNode(true);lista.append(linha);ligar(linha);}
+    let linha=[...lista.children].find(l=>!l.querySelector('[data-lote-item]').value);if(!linha)linha=nova();
     const sel=linha.querySelector('[data-lote-item]');sel.value=p.id;sel.dispatchEvent(new Event('change'));novo.reset();dlg.close();linha.querySelector(p.controlaSerie?'textarea':'[name=quantidade]').focus();});
 })();
 </script>
