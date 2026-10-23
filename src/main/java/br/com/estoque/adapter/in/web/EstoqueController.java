@@ -54,6 +54,7 @@ public class EstoqueController {
   @GetMapping("/estoque") public String stock(Model model){
     model.addAttribute("pagina","estoque");model.addAttribute("produtos",dashboard.execute().products().stream().map(EstoqueController::view).sorted(Comparator.comparing(ProductView::nome)).toList());
     model.addAttribute("fotosPrincipais",photos.primaryIds(Photo.OwnerType.ITEM));model.addAttribute("fabricantes",catalog.manufacturers());
+    model.addAttribute("categorias",catalog.products().stream().map(Product::category).filter(Objects::nonNull).map(String::trim).filter(c->!c.isEmpty()).distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList());
     return "estoque";
   }
   @GetMapping("/estoque/{id}") public String item(@PathVariable Long id,Model model){

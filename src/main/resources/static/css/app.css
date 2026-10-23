@@ -240,3 +240,4 @@ details.inline[open] summary{margin-bottom:8px}
 html.sidebar-collapsed .topbar{margin-left:60px}
 @media (max-width:900px){.topbar,html.sidebar-collapsed .topbar{margin-left:0}}
 .col-off{display:none!important}
+.toolbar select{width:auto;max-width:240px}

@@ -117,3 +117,13 @@ document.querySelectorAll('form[data-movement]').forEach(form=>{
   };
   type.addEventListener('change',sync); sync();
 });
+
+// Escolher numa lista ou cadastrar novo: o select preenche o campo enviado; "__novo__" mostra o campo para digitar.
+document.querySelectorAll('[data-pick-or-new]').forEach(box=>{
+  const sel=box.querySelector('select'), input=box.querySelector('input');
+  sel.addEventListener('change',()=>{
+    const novo=sel.value==='__novo__';
+    input.hidden=!novo; input.required=novo; input.value=novo?'':sel.value;
+    if(novo)input.focus();
+  });
+});

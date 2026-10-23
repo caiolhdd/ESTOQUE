@@ -18,13 +18,15 @@
       <button type="button" aria-pressed="false" data-value="EQUIPAMENTO">Equipamentos</button>
     </div>
     <label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Buscar por nome, código, fabricante ou categoria" aria-label="Buscar item" data-filter="#items"></label>
+    <select data-scope="#items" data-filter-field="fabricante" aria-label="Fabricante"><option value="">Todos os fabricantes</option><option value="-">Sem fabricante</option><option th:each="f:${fabricantes}" th:value="${f.name}" th:text="${f.name}"></option></select>
+    <select data-scope="#items" data-filter-field="categoria" aria-label="Categoria"><option value="">Todas as categorias</option><option th:each="c:${categorias}" th:value="${c}" th:text="${c}"></option></select>
     <div class="menu"><button class="btn ghost" type="button" data-columns="#tabela-estoque"><svg th:replace="~{fragments :: icon('columns')}"></svg>Colunas</button></div>
   </div>
 
   <section class="card"><div class="table-wrap"><table class="responsive data-table" id="tabela-estoque">
     <thead><tr><th data-sort="text">Item</th><th data-sort="text">Tipo</th><th data-sort="text">Fabricante</th><th data-sort="text">Categoria</th><th class="num" data-sort="num">Saldo</th><th class="num" data-sort="num">Mínimo</th><th data-sort="text">Situação</th></tr></thead>
     <tbody id="items">
-      <tr th:each="p:${produtos}" th:attr="data-state=${p.tipoItem},data-search=${#strings.toLowerCase(p.codigo+' '+p.nome+' '+(p.fabricante?:'')+' '+(p.categoria?:''))}">
+      <tr th:each="p:${produtos}" th:attr="data-fabricante=${p.fabricante?:'-'},data-categoria=${p.categoria},data-state=${p.tipoItem},data-search=${#strings.toLowerCase(p.codigo+' '+p.nome+' '+(p.fabricante?:'')+' '+(p.categoria?:''))}">
         <td class="lead"><a class="who" th:href="@{/estoque/{id}(id=${p.id})}"><img th:if="${fotosPrincipais[p.id] != null}" class="thumb" th:src="@{/fotos/{f}(f=${fotosPrincipais[p.id]})}" alt="" loading="lazy"><span th:unless="${fotosPrincipais[p.id] != null}" class="thumb empty-thumb"><svg th:replace="~{fragments :: icon('camera')}"></svg></span><span><span class="strong" th:text="${p.nome}">Item</span><span class="sub" th:text="${p.codigo}">SKU</span></span></a></td>
         <td data-label="Tipo"><span th:replace="~{fragments :: kind(${p.tipoItem})}"></span></td>
         <td data-label="Fabricante" th:text="${p.fabricante?:'—'}">—</td>
@@ -43,7 +45,9 @@
       <div class="field full"><label for="i-tipo">Tipo</label><select id="i-tipo" name="tipoItem"><option value="PECA">Peça (pode ser usada no cliente)</option><option value="FERRAMENTA">Ferramenta (sempre volta)</option><option value="EQUIPAMENTO">Equipamento (pode ficar instalado)</option></select></div>
       <div class="field"><label for="i-cod">Código / SKU</label><input id="i-cod" name="codigo" maxlength="60" placeholder="Ex.: FER-001" required></div>
       <div class="field"><label for="i-nome">Nome</label><input id="i-nome" name="nome" maxlength="160" required></div>
-      <div class="field"><label for="i-fab">Fabricante <span class="hint">(escolha ou digite um novo)</span></label><input id="i-fab" name="fabricante" maxlength="80" list="fabricantes" autocomplete="off" placeholder="Ex.: CONTROL ID"><datalist id="fabricantes"><option th:each="f:${fabricantes}" th:value="${f.name}"></option></datalist></div>
+      <div class="field" data-pick-or-new><label for="i-fab">Fabricante</label>
+        <select id="i-fab" aria-label="Fabricante"><option value="">Sem fabricante</option><option th:each="f:${fabricantes}" th:value="${f.name}" th:text="${f.name}"></option><option value="__novo__">+ Novo fabricante…</option></select>
+        <input name="fabricante" maxlength="80" autocomplete="off" placeholder="Nome do novo fabricante" aria-label="Nome do novo fabricante" hidden></div>
       <div class="field"><label for="i-cat">Categoria <span class="hint">(opcional)</span></label><input id="i-cat" name="categoria" maxlength="100"></div>
       <div class="field"><label for="i-un">Unidade</label><select id="i-un" name="unidade"><option value="UN">Unidade (UN)</option><option value="CX">Caixa (CX)</option><option value="PCT">Pacote (PCT)</option><option value="KG">Quilograma (KG)</option><option value="L">Litro (L)</option><option value="M">Metro (M)</option></select></div>
       <div class="field full"><label for="i-min">Nível mínimo</label><input id="i-min" name="estoqueMinimo" type="number" step="0.01" min="0" value="0"><span class="sub">Avisa no painel quando o saldo chegar a este nível.</span></div>
