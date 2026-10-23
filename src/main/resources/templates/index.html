@@ -19,58 +19,130 @@
   <aside class="sidebar">
     <div class="brand"><span class="brand-mark">A</span> armazém<span style="color:#95a199;font-weight:500">/ estoque</span></div>
     <div class="nav-label">Workspace</div>
-    <nav class="nav"><a class="active" href="#inicio"><span class="ico">▦</span>Visão geral</a><a href="#produtos"><span class="ico">◫</span>Produtos</a><a href="#movimentos"><span class="ico">↕</span>Movimentações</a><a href="#acoes"><span class="ico">＋</span>Registrar operação</a></nav>
-    <div class="side-note"><strong>Controle com contexto</strong>Cada operação registra produto, quantidade, responsável, data e origem ou destino.</div>
+    <nav class="nav"><a class="active" href="#inicio"><span class="ico">▦</span>Visão geral</a><a href="#atendimentos"><span class="ico">⚑</span>Atendimentos</a><a href="#posse"><span class="ico">☺</span>Com funcionários</a><a href="#funcionarios"><span class="ico">◉</span>Funcionários</a><a href="#clientes"><span class="ico">⌂</span>Clientes</a><a href="#produtos"><span class="ico">◫</span>Itens</a><a href="#movimentos"><span class="ico">↕</span>Movimentações</a><a href="#acoes"><span class="ico">＋</span>Operação manual</a></nav>
+    <div class="side-note"><strong>Controle com contexto</strong>Cada atendimento registra funcionário, cliente, o que saiu, o que voltou e o que foi usado.</div>
   </aside>
   <div class="main">
-    <header class="topbar"><div class="crumb">Estoque <span style="padding:0 7px;color:#b4bdb7">/</span><strong>Visão geral</strong></div><div class="search"><input id="globalSearch" type="search" placeholder="Buscar produto, SKU ou destino…" aria-label="Buscar no estoque"></div></header>
+    <header class="topbar"><div class="crumb">Estoque <span style="padding:0 7px;color:#b4bdb7">/</span><strong>Visão geral</strong></div><div class="search"><input id="globalSearch" type="search" placeholder="Buscar item, funcionário, cliente…" aria-label="Buscar no estoque"></div></header>
     <main class="page" id="inicio">
-      <div class="welcome"><div><h1>Visão geral</h1><p>Acompanhe os níveis do estoque e as operações recentes.</p></div><div class="today" th:text="${#temporals.format(#temporals.createNow(),'EEEE, dd MMMM yyyy')}">Hoje</div></div>
+      <div class="welcome"><div><h1>Visão geral</h1><p>Estoque, técnicos em campo e o que está com cada um.</p></div><div class="today" th:text="${#temporals.format(#temporals.createNow(),'EEEE, dd MMMM yyyy')}">Hoje</div></div>
       <div th:if="${sucesso}" class="flash ok" th:text="${sucesso}"></div><div th:if="${erro}" class="flash error" th:text="${erro}"></div>
       <section class="metrics" aria-label="Indicadores do estoque">
-        <article class="metric"><div class="metric-head">Produtos ativos<span class="metric-icon">◫</span></div><div class="metric-value" th:text="${totalProdutos}">0</div><div class="metric-foot">itens cadastrados no catálogo</div></article>
-        <article class="metric"><div class="metric-head">Unidades em estoque<span class="metric-icon">▤</span></div><div class="metric-value" th:text="${#numbers.formatDecimal(unidades,1,2)}">0</div><div class="metric-foot">soma dos saldos de todos os produtos</div></article>
-        <article class="metric warn"><div class="metric-head">Abaixo do mínimo<span class="metric-icon">!</span></div><div class="metric-value" th:text="${alertas}">0</div><div class="metric-foot">produtos que precisam de atenção</div></article>
-        <article class="metric"><div class="metric-head">Movimentações<span class="metric-icon">↕</span></div><div class="metric-value" th:text="${entradas + saidas}">0</div><div class="metric-foot"><span th:text="${entradas}">0</span> entradas · <span th:text="${saidas}">0</span> saídas registradas</div></article>
+        <article class="metric"><div class="metric-head">Itens ativos<span class="metric-icon">◫</span></div><div class="metric-value" th:text="${totalProdutos}">0</div><div class="metric-foot">peças, ferramentas e equipamentos</div></article>
+        <article class="metric"><div class="metric-head">Atendimentos abertos<span class="metric-icon">⚑</span></div><div class="metric-value" th:text="${#lists.size(atendimentos.?[aberto])}">0</div><div class="metric-foot">técnicos em campo agora</div></article>
+        <article class="metric warn"><div class="metric-head">Com funcionários<span class="metric-icon">!</span></div><div class="metric-value" th:text="${emPosse.size()}">0</div><div class="metric-foot">itens ainda não devolvidos nem usados</div></article>
+        <article class="metric warn"><div class="metric-head">Abaixo do mínimo<span class="metric-icon">!</span></div><div class="metric-value" th:text="${alertas}">0</div><div class="metric-foot">itens que precisam de reposição</div></article>
       </section>
+
+      <section class="section" id="atendimentos"><div class="section-head"><div><h2>Atendimentos</h2><p>Abra um atendimento, registre o que o técnico levou e, na volta, o que devolveu ou usou no cliente.</p></div></div>
+        <div class="panel" style="margin-bottom:14px"><form method="post" action="/atendimentos" class="form-grid">
+          <div class="field"><label for="atFunc">Funcionário</label><select id="atFunc" name="funcionarioId" required><option value="">Selecione</option><option th:each="f:${funcionarios}" th:if="${f.ativo}" th:value="${f.id}" th:text="${f.nome}"></option></select></div>
+          <div class="field"><label for="atCli">Cliente</label><select id="atCli" name="clienteId" required><option value="">Selecione</option><option th:each="c:${clientes}" th:value="${c.id}" th:text="${c.name}"></option></select></div>
+          <div class="field full"><label for="atDesc">Descrição <span class="hint">opcional</span></label><input id="atDesc" name="descricao" maxlength="500" placeholder="Ex.: manutenção preventiva, chamado 1234"></div>
+          <div class="form-actions"><button class="btn" type="submit">＋ Abrir atendimento</button></div>
+        </form></div>
+        <div th:each="a:${atendimentos}" th:id="${'atendimento-'+a.id}" class="panel section" th:attr="data-search=${#strings.toLowerCase(a.funcionario.name+' '+a.cliente.name)}">
+          <div class="section-head"><div><h2><span th:text="${'#'+a.id+' · '+a.funcionario.name}">#</span> → <span th:text="${a.cliente.name}">Cliente</span></h2>
+            <p><span th:text="${'Aberto em '+#temporals.format(a.abertoEm,'dd/MM/yyyy HH:mm')}"></span><span th:if="${a.encerradoEm}" th:text="${' · encerrado em '+#temporals.format(a.encerradoEm,'dd/MM/yyyy HH:mm')}"></span><span th:if="${a.descricao}" th:text="${' · '+a.descricao}"></span></p></div>
+            <span th:if="${a.aberto}" class="badge low">● Em campo</span><span th:unless="${a.aberto}" class="badge in">● Encerrado</span></div>
+          <div class="table-wrap"><table><thead><tr><th>Item</th><th>Tipo</th><th>Retirado</th><th>Devolvido</th><th>Usado no cliente</th><th>Com o funcionário</th><th th:if="${a.aberto}">Ação</th></tr></thead><tbody>
+            <tr th:each="i:${a.itens}"><td><div class="prod-name" th:text="${i.produto.nome}">Item</div><div class="sub" th:text="${i.produto.codigo}">SKU</div></td><td th:text="${i.produto.tipoItem}">PECA</td>
+              <td th:text="${i.retirado}">0</td><td th:text="${i.devolvido}">0</td><td th:text="${i.usado}">0</td><td class="qty" th:classappend="${i.pendente.signum() > 0}?' low'" th:text="${i.pendente+' '+i.produto.unidade}">0</td>
+              <td th:if="${a.aberto}"><form th:if="${i.pendente.signum() > 0}" method="post" class="filters" th:action="@{/atendimentos/{id}/devolver(id=${a.id})}"><input type="hidden" name="productId" th:value="${i.produto.id}"><input name="quantidade" type="number" step="0.01" min="0.01" th:value="${i.pendente}" style="width:80px" aria-label="Quantidade"><input name="responsavel" placeholder="Recebido por" required style="width:120px" aria-label="Recebido por"><button class="btn secondary" type="submit">Devolver</button><button class="btn secondary" type="submit" th:if="${i.produto.tipoItem.consumable()}" th:formaction="@{/atendimentos/{id}/usar(id=${a.id})}" formnovalidate>Usado</button></form></td></tr>
+            <tr th:if="${a.itens.isEmpty()}"><td colspan="7" class="empty">Nenhum item retirado neste atendimento.</td></tr>
+          </tbody></table></div>
+          <div th:if="${a.aberto}" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:12px">
+            <form method="post" class="filters" th:action="@{/atendimentos/{id}/retirar(id=${a.id})}"><select name="productId" required aria-label="Item"><option value="">Item a retirar</option><option th:each="p:${produtos}" th:if="${p.ativo}" th:value="${p.id}" th:text="${p.tipoItem+' · '+p.codigo+' · '+p.nome+' (saldo '+p.estoqueAtual+')'}"></option></select><input name="quantidade" type="number" step="0.01" min="0.01" placeholder="Qtd" required style="width:80px" aria-label="Quantidade"><input name="responsavel" placeholder="Entregue por" required style="width:120px" aria-label="Entregue por"><button class="btn" type="submit">Retirar</button></form>
+            <form method="post" th:action="@{/atendimentos/{id}/encerrar(id=${a.id})}"><button class="btn secondary" type="submit">Encerrar atendimento</button></form>
+          </div>
+        </div>
+        <div th:if="${atendimentos.isEmpty()}" class="panel empty">Nenhum atendimento ainda. Cadastre funcionários e clientes e abra o primeiro.</div>
+      </section>
+
+      <section class="section" id="posse"><div class="section-head"><div><h2>Com funcionários agora</h2><p>Tudo que saiu e ainda não voltou nem foi usado. Ferramentas só saem daqui com devolução.</p></div></div>
+        <div class="panel table-wrap"><table><thead><tr><th>Funcionário</th><th>Cliente</th><th>Item</th><th>Tipo</th><th>Quantidade</th><th>Desde</th></tr></thead><tbody id="holdingRows">
+          <tr th:each="h:${emPosse}" th:attr="data-search=${#strings.toLowerCase(h.atendimento.funcionario.name+' '+h.atendimento.cliente.name+' '+h.item.produto.codigo+' '+h.item.produto.nome)}"><td class="prod-name" th:text="${h.atendimento.funcionario.name}">—</td><td th:text="${h.atendimento.cliente.name}">—</td><td><div class="prod-name" th:text="${h.item.produto.nome}">Item</div><div class="sub" th:text="${h.item.produto.codigo}">SKU</div></td><td th:text="${h.item.produto.tipoItem}">—</td><td class="qty low" th:text="${h.item.pendente+' '+h.item.produto.unidade}">0</td><td><a class="all-link" th:href="${'#atendimento-'+h.atendimento.id}" th:text="${#temporals.format(h.atendimento.abertoEm,'dd/MM/yyyy HH:mm')+' · #'+h.atendimento.id}">—</a></td></tr>
+          <tr th:if="${emPosse.isEmpty()}"><td colspan="6" class="empty">Nenhum item fora do estoque com funcionários.</td></tr>
+        </tbody></table></div>
+      </section>
+
       <div class="two-col">
-        <section class="section" id="produtos"><div class="section-head"><div><h2>Posição do estoque</h2><p>Saldo atual comparado com o nível mínimo de cada produto.</p></div><span class="sub" th:text="${produtos.size() + ' produtos'}">0 produtos</span></div>
-          <div class="panel table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Saldo atual</th><th>Estoque mínimo</th><th>Situação</th></tr></thead><tbody id="productRows">
-            <tr th:each="p:${produtos}" th:attr="data-search=${#strings.toLowerCase(p.codigo+' '+p.nome+' '+(p.categoria?:''))}"><td><div class="prod-name" th:text="${p.nome}">Produto</div><div class="sub" th:text="${p.codigo}">SKU</div></td><td th:text="${p.categoria?:'—'}">—</td><td class="qty" th:classappend="${p.estoqueAtual le p.estoqueMinimo}?' low'" th:text="${#numbers.formatDecimal(p.estoqueAtual,1,2)+' '+p.unidade}">0 UN</td><td th:text="${#numbers.formatDecimal(p.estoqueMinimo,1,2)+' '+p.unidade}">0 UN</td><td><span th:if="${p.estoqueAtual le p.estoqueMinimo}" class="badge low">● Repor</span><span th:unless="${p.estoqueAtual le p.estoqueMinimo}" class="badge in">● Normal</span></td></tr>
-            <tr th:if="${produtos.isEmpty()}"><td colspan="5" class="empty">Nenhum produto cadastrado. Use o formulário ao lado para começar.</td></tr>
+        <section class="section" id="funcionarios"><div class="section-head"><div><h2>Funcionários</h2><p>Onde cada técnico está e quantos itens tem em mãos.</p></div></div>
+          <div class="panel table-wrap"><table><thead><tr><th>Nome</th><th>Telefone</th><th>Atendendo agora</th><th>Itens em posse</th></tr></thead><tbody id="employeeRows">
+            <tr th:each="f:${funcionarios}" th:attr="data-search=${#strings.toLowerCase(f.nome+' '+(f.atendendoAgora?.name?:''))}"><td class="prod-name" th:text="${f.nome}">—</td><td th:text="${f.telefone?:'—'}">—</td><td th:text="${f.atendendoAgora?.name?:'No estoque / livre'}">—</td><td class="qty" th:classappend="${f.itensEmPosse > 0}?' low'" th:text="${f.itensEmPosse}">0</td></tr>
+            <tr th:if="${funcionarios.isEmpty()}"><td colspan="4" class="empty">Nenhum funcionário cadastrado.</td></tr>
           </tbody></table></div>
         </section>
-        <section class="section" id="acoes"><div class="section-head"><div><h2>Registrar operação</h2><p>O saldo é atualizado junto com o registro auditável.</p></div></div>
-          <div class="panel"><form method="post" action="/movimentos" class="form-grid">
-            <div class="field full"><label for="produto">Produto</label><select id="produto" name="productId" required><option value="">Selecione o produto</option><option th:each="p:${produtos}" th:if="${p.ativo}" th:value="${p.id}" th:text="${p.codigo+' · '+p.nome+' (saldo '+p.estoqueAtual+' '+p.unidade+')'}"></option></select></div>
-            <div class="field"><label for="tipo">Operação</label><select id="tipo" name="type" required><option value="ENTRADA">Entrada</option><option value="SAIDA">Saída</option></select></div>
-            <div class="field"><label for="motivo">Motivo</label><select id="motivo" name="reason" required><option value="">Selecione o motivo</option><option th:each="m:${motivos}" th:value="${m}" th:text="${m}"></option></select></div>
-            <div class="field"><label for="quantidade">Quantidade</label><input id="quantidade" name="quantity" type="number" step="0.01" min="0.01" placeholder="0,00" required></div>
-            <div class="field"><label for="responsavel">Responsável</label><input id="responsavel" name="responsible" maxlength="120" placeholder="Quem está registrando?" required></div>
-            <div class="field"><label for="origemDestino">Origem ou destino</label><input id="origemDestino" name="originDestination" maxlength="160" placeholder="Fornecedor, setor, cliente…"></div>
-            <div class="field"><label for="documento">Documento de referência <span class="hint">opcional</span></label><input id="documento" name="document" maxlength="100" placeholder="Nota fiscal, pedido ou requisição"></div>
-            <div class="field full"><label for="observacao">Observação <span class="hint">opcional</span></label><input id="observacao" name="note" maxlength="500" placeholder="Contexto adicional da operação"></div>
-            <div class="form-actions"><button class="btn" type="submit">＋ Registrar movimentação</button></div>
+        <section class="section"><div class="section-head"><div><h2>Novo funcionário</h2><p>Técnicos que retiram itens.</p></div></div>
+          <div class="panel"><form method="post" action="/funcionarios" class="form-grid">
+            <div class="field full"><label for="fNome">Nome</label><input id="fNome" name="nome" maxlength="120" required></div>
+            <div class="field full"><label for="fTel">Telefone <span class="hint">opcional</span></label><input id="fTel" name="telefone" maxlength="40"></div>
+            <div class="form-actions"><button class="btn secondary" type="submit">＋ Cadastrar funcionário</button></div>
           </form></div>
         </section>
       </div>
-      <section class="section" id="movimentos"><div class="section-head"><div><h2>Histórico de movimentações</h2><p>Rastreabilidade das operações, da mais recente para a mais antiga.</p></div><div class="filters"><select id="movementType" aria-label="Filtrar tipo"><option value="">Todos os tipos</option><option value="ENTRADA">Entradas</option><option value="SAIDA">Saídas</option></select><input id="movementSearch" type="search" placeholder="Filtrar histórico…" aria-label="Filtrar movimentações"></div></div>
-        <div class="panel table-wrap"><table><thead><tr><th>Data e hora</th><th>Tipo</th><th>Motivo</th><th>Produto</th><th>Quantidade</th><th>Origem / destino</th><th>Responsável</th><th>Documento</th></tr></thead><tbody id="movementRows">
-          <tr th:each="x:${todosMovimentos}" th:attr="data-type=${x.tipo},data-search=${#strings.toLowerCase(x.produto.codigo+' '+x.produto.nome+' '+x.motivo+' '+(x.origemDestino?:'')+' '+x.responsavel+' '+(x.documento?:''))}"><td th:text="${#temporals.format(x.realizadoEm,'dd/MM/yyyy HH:mm')}">—</td><td><span class="badge" th:classappend="${x.tipo.name() == 'ENTRADA'}?' in':' out'" th:text="${x.tipo}">ENTRADA</span></td><td th:text="${x.motivo}">—</td><td><div class="prod-name" th:text="${x.produto.nome}">Produto</div><div class="sub" th:text="${x.produto.codigo}">SKU</div></td><td class="qty" th:text="${#numbers.formatDecimal(x.quantidade,1,2)+' '+x.produto.unidade}">0</td><td th:text="${x.origemDestino?:'—'}">—</td><td th:text="${x.responsavel}">—</td><td th:text="${x.documento?:'—'}">—</td></tr>
-          <tr th:if="${todosMovimentos.isEmpty()}"><td colspan="8" class="empty">Ainda não há movimentações. Cadastre um produto e registre a primeira entrada.</td></tr>
+
+      <div class="two-col">
+        <section class="section" id="clientes"><div class="section-head"><div><h2>Clientes</h2><p>Empresas atendidas pelos técnicos.</p></div></div>
+          <div class="panel table-wrap"><table><thead><tr><th>Empresa</th><th>CNPJ / CPF</th><th>Endereço</th><th>Telefone</th></tr></thead><tbody id="clientRows">
+            <tr th:each="c:${clientes}" th:attr="data-search=${#strings.toLowerCase(c.name+' '+(c.document?:'')+' '+(c.address?:''))}"><td class="prod-name" th:text="${c.name}">—</td><td th:text="${c.document?:'—'}">—</td><td th:text="${c.address?:'—'}">—</td><td th:text="${c.phone?:'—'}">—</td></tr>
+            <tr th:if="${clientes.isEmpty()}"><td colspan="4" class="empty">Nenhum cliente cadastrado.</td></tr>
+          </tbody></table></div>
+        </section>
+        <section class="section"><div class="section-head"><div><h2>Novo cliente</h2><p>Para onde os técnicos vão.</p></div></div>
+          <div class="panel"><form method="post" action="/clientes" class="form-grid">
+            <div class="field full"><label for="cNome">Empresa</label><input id="cNome" name="nome" maxlength="160" required></div>
+            <div class="field"><label for="cDoc">CNPJ / CPF <span class="hint">opcional</span></label><input id="cDoc" name="documento" maxlength="20"></div>
+            <div class="field"><label for="cTel">Telefone <span class="hint">opcional</span></label><input id="cTel" name="telefone" maxlength="40"></div>
+            <div class="field full"><label for="cEnd">Endereço <span class="hint">opcional</span></label><input id="cEnd" name="endereco" maxlength="250"></div>
+            <div class="form-actions"><button class="btn secondary" type="submit">＋ Cadastrar cliente</button></div>
+          </form></div>
+        </section>
+      </div>
+
+      <div class="two-col">
+        <section class="section" id="produtos"><div class="section-head"><div><h2>Posição do estoque</h2><p>Saldo no estoque (não inclui o que está com funcionários).</p></div><span class="sub" th:text="${produtos.size() + ' itens'}">0 itens</span></div>
+          <div class="panel table-wrap"><table><thead><tr><th>Item</th><th>Tipo</th><th>Categoria</th><th>Saldo atual</th><th>Mínimo</th><th>Situação</th></tr></thead><tbody id="productRows">
+            <tr th:each="p:${produtos}" th:attr="data-search=${#strings.toLowerCase(p.codigo+' '+p.nome+' '+p.tipoItem+' '+(p.categoria?:''))}"><td><div class="prod-name" th:text="${p.nome}">Produto</div><div class="sub" th:text="${p.codigo}">SKU</div></td><td th:text="${p.tipoItem}">PECA</td><td th:text="${p.categoria?:'—'}">—</td><td class="qty" th:classappend="${p.estoqueAtual le p.estoqueMinimo}?' low'" th:text="${#numbers.formatDecimal(p.estoqueAtual,1,2)+' '+p.unidade}">0 UN</td><td th:text="${#numbers.formatDecimal(p.estoqueMinimo,1,2)+' '+p.unidade}">0 UN</td><td><span th:if="${p.estoqueAtual le p.estoqueMinimo}" class="badge low">● Repor</span><span th:unless="${p.estoqueAtual le p.estoqueMinimo}" class="badge in">● Normal</span></td></tr>
+            <tr th:if="${produtos.isEmpty()}"><td colspan="6" class="empty">Nenhum item cadastrado.</td></tr>
+          </tbody></table></div>
+        </section>
+        <section class="section"><div class="section-head"><div><h2>Novo item</h2><p>Peça, ferramenta ou equipamento.</p></div></div><div class="panel"><form method="post" action="/produtos" class="form-grid">
+          <div class="field"><label for="codigo">Código / SKU</label><input id="codigo" name="codigo" maxlength="60" placeholder="Ex.: FER-001" required></div><div class="field"><label for="nome">Nome</label><input id="nome" name="nome" maxlength="160" required></div>
+          <div class="field"><label for="tipoItem">Tipo</label><select id="tipoItem" name="tipoItem"><option value="PECA">Peça</option><option value="FERRAMENTA">Ferramenta (sempre volta)</option><option value="EQUIPAMENTO">Equipamento</option></select></div>
+          <div class="field"><label for="categoria">Categoria</label><input id="categoria" name="categoria" maxlength="100"></div>
+          <div class="field"><label for="unidade">Unidade</label><select id="unidade" name="unidade"><option value="UN">Unidade (UN)</option><option value="CX">Caixa (CX)</option><option value="PCT">Pacote (PCT)</option><option value="KG">Quilograma (KG)</option><option value="L">Litro (L)</option><option value="M">Metro (M)</option></select></div>
+          <div class="field"><label for="estoqueMinimo">Nível mínimo</label><input id="estoqueMinimo" name="estoqueMinimo" type="number" step="0.01" min="0" value="0"></div>
+          <div class="form-actions"><button class="btn secondary" type="submit">＋ Cadastrar item</button></div>
+        </form></div></section>
+      </div>
+
+      <section class="section" id="acoes"><div class="section-head"><div><h2>Operação manual</h2><p>Compras, vendas, perdas e ajustes. Saídas para técnicos são feitas pelo atendimento.</p></div></div>
+        <div class="panel"><form method="post" action="/movimentos" class="form-grid">
+          <div class="field full"><label for="produto">Item</label><select id="produto" name="productId" required><option value="">Selecione o item</option><option th:each="p:${produtos}" th:if="${p.ativo}" th:value="${p.id}" th:text="${p.codigo+' · '+p.nome+' (saldo '+p.estoqueAtual+' '+p.unidade+')'}"></option></select></div>
+          <div class="field"><label for="tipo">Operação</label><select id="tipo" name="type" required><option value="ENTRADA">Entrada</option><option value="SAIDA">Saída</option></select></div>
+          <div class="field"><label for="motivo">Motivo</label><select id="motivo" name="reason" required><option value="">Selecione o motivo</option><option th:each="m:${motivos}" th:value="${m}" th:text="${m}"></option></select></div>
+          <div class="field"><label for="quantidade">Quantidade</label><input id="quantidade" name="quantity" type="number" step="0.01" min="0.01" required></div>
+          <div class="field"><label for="responsavel">Responsável</label><input id="responsavel" name="responsible" maxlength="120" required></div>
+          <div class="field"><label for="origemDestino">Origem ou destino</label><input id="origemDestino" name="originDestination" maxlength="160" placeholder="Fornecedor, setor, cliente…"></div>
+          <div class="field"><label for="documento">Documento <span class="hint">opcional</span></label><input id="documento" name="document" maxlength="100"></div>
+          <div class="field full"><label for="observacao">Observação <span class="hint">opcional</span></label><input id="observacao" name="note" maxlength="500"></div>
+          <div class="form-actions"><button class="btn" type="submit">＋ Registrar movimentação</button></div>
+        </form></div>
+      </section>
+
+      <section class="section" id="movimentos"><div class="section-head"><div><h2>Histórico de movimentações</h2><p>Todas as entradas e saídas do estoque, incluindo retiradas e devoluções de técnicos.</p></div><div class="filters"><select id="movementType" aria-label="Filtrar tipo"><option value="">Todos os tipos</option><option value="ENTRADA">Entradas</option><option value="SAIDA">Saídas</option></select><input id="movementSearch" type="search" placeholder="Filtrar histórico…" aria-label="Filtrar movimentações"></div></div>
+        <div class="panel table-wrap"><table><thead><tr><th>Data e hora</th><th>Tipo</th><th>Motivo</th><th>Item</th><th>Quantidade</th><th>Funcionário</th><th>Origem / destino</th><th>Responsável</th><th>Documento</th></tr></thead><tbody id="movementRows">
+          <tr th:each="x:${todosMovimentos}" th:attr="data-type=${x.tipo},data-search=${#strings.toLowerCase(x.produto.codigo+' '+x.produto.nome+' '+x.motivo+' '+(x.origemDestino?:'')+' '+x.responsavel+' '+(x.funcionario?:'')+' '+(x.documento?:''))}"><td th:text="${#temporals.format(x.realizadoEm,'dd/MM/yyyy HH:mm')}">—</td><td><span class="badge" th:classappend="${x.tipo.name() == 'ENTRADA'}?' in':' out'" th:text="${x.tipo}">ENTRADA</span></td><td th:text="${x.motivo}">—</td><td><div class="prod-name" th:text="${x.produto.nome}">Item</div><div class="sub" th:text="${x.produto.codigo}">SKU</div></td><td class="qty" th:text="${#numbers.formatDecimal(x.quantidade,1,2)+' '+x.produto.unidade}">0</td><td th:text="${x.funcionario?:'—'}">—</td><td th:text="${x.origemDestino?:'—'}">—</td><td th:text="${x.responsavel}">—</td><td th:text="${x.documento?:'—'}">—</td></tr>
+          <tr th:if="${todosMovimentos.isEmpty()}"><td colspan="9" class="empty">Ainda não há movimentações.</td></tr>
         </tbody></table></div>
       </section>
-      <section class="section"><div class="section-head"><div><h2>Novo produto</h2><p>Cadastre o catálogo antes de registrar entradas ou saídas.</p></div></div><div class="panel"><form method="post" action="/produtos" class="form-grid">
-        <div class="field"><label for="codigo">Código / SKU</label><input id="codigo" name="codigo" maxlength="60" placeholder="Ex.: MAT-001" required></div><div class="field"><label for="nome">Nome do produto</label><input id="nome" name="nome" maxlength="160" placeholder="Nome para identificação" required></div>
-        <div class="field"><label for="categoria">Categoria</label><input id="categoria" name="categoria" maxlength="100" placeholder="Ex.: material de escritório"></div><div class="field"><label for="unidade">Unidade de medida</label><select id="unidade" name="unidade"><option value="UN">Unidade (UN)</option><option value="CX">Caixa (CX)</option><option value="PCT">Pacote (PCT)</option><option value="KG">Quilograma (KG)</option><option value="L">Litro (L)</option><option value="M">Metro (M)</option></select></div>
-        <div class="field"><label for="estoqueMinimo">Nível mínimo</label><input id="estoqueMinimo" name="estoqueMinimo" type="number" step="0.01" min="0" value="0"><span class="hint">Gera um alerta visual quando o saldo chega a este nível.</span></div><div class="form-actions"><button class="btn secondary" type="submit">＋ Cadastrar produto</button></div>
-      </form></div></section>
     </main>
   </div>
 </div>
 <script>
   const globalSearch=document.getElementById('globalSearch');
-  const filterRows=()=>{const q=(globalSearch.value||'').trim().toLowerCase();document.querySelectorAll('#productRows tr[data-search]').forEach(r=>r.hidden=!r.dataset.search.includes(q));const local=(document.getElementById('movementSearch').value||'').trim().toLowerCase();const type=document.getElementById('movementType').value;document.querySelectorAll('#movementRows tr[data-search]').forEach(r=>r.hidden=!(r.dataset.search.includes(q)&&r.dataset.search.includes(local)&&(!type||r.dataset.type===type)));};
+  const filterRows=()=>{const q=(globalSearch.value||'').trim().toLowerCase();document.querySelectorAll('#productRows tr[data-search],#holdingRows tr[data-search],#employeeRows tr[data-search],#clientRows tr[data-search],#atendimentos [data-search]').forEach(r=>r.hidden=!r.dataset.search.includes(q));const local=(document.getElementById('movementSearch').value||'').trim().toLowerCase();const type=document.getElementById('movementType').value;document.querySelectorAll('#movementRows tr[data-search]').forEach(r=>r.hidden=!(r.dataset.search.includes(q)&&r.dataset.search.includes(local)&&(!type||r.dataset.type===type)));};
   globalSearch.addEventListener('input',filterRows);document.getElementById('movementSearch').addEventListener('input',filterRows);document.getElementById('movementType').addEventListener('change',filterRows);
   document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('.nav a').forEach(n=>n.classList.remove('active'));a.classList.add('active')}));
 </script></body></html>

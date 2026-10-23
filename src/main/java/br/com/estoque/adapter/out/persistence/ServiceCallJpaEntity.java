@@ -1,0 +1,18 @@
+package br.com.estoque.adapter.out.persistence;
+import jakarta.persistence.*; import java.math.BigDecimal; import java.time.LocalDateTime; import java.util.ArrayList; import java.util.List;
+@Entity @Table(name="atendimento") public class ServiceCallJpaEntity {
+  @Embeddable public static class Item {
+    @Column(name="produto_id",nullable=false) Long productId; @Column(name="retirado",nullable=false) BigDecimal withdrawn;
+    @Column(name="devolvido",nullable=false) BigDecimal returned; @Column(name="usado",nullable=false) BigDecimal used;
+    protected Item(){}
+    Item(Long productId,BigDecimal withdrawn,BigDecimal returned,BigDecimal used){this.productId=productId;this.withdrawn=withdrawn;this.returned=returned;this.used=used;}
+  }
+  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
+  @ManyToOne(optional=false,fetch=FetchType.EAGER) @JoinColumn(name="funcionario_id",nullable=false) private EmployeeJpaEntity employee;
+  @ManyToOne(optional=false,fetch=FetchType.EAGER) @JoinColumn(name="cliente_id",nullable=false) private ClientJpaEntity client;
+  @Column(name="descricao") private String description; @Column(name="aberto_em",nullable=false) private LocalDateTime openedAt; @Column(name="encerrado_em") private LocalDateTime closedAt;
+  @ElementCollection(fetch=FetchType.EAGER) @CollectionTable(name="atendimento_item",joinColumns=@JoinColumn(name="atendimento_id")) private List<Item> items=new ArrayList<>();
+  protected ServiceCallJpaEntity(){}
+  ServiceCallJpaEntity(Long id,EmployeeJpaEntity employee,ClientJpaEntity client,String description,LocalDateTime openedAt,LocalDateTime closedAt,List<Item> items){this.id=id;this.employee=employee;this.client=client;this.description=description;this.openedAt=openedAt;this.closedAt=closedAt;this.items=new ArrayList<>(items);}
+  Long id(){return id;} EmployeeJpaEntity employee(){return employee;} ClientJpaEntity client(){return client;} String description(){return description;} LocalDateTime openedAt(){return openedAt;} LocalDateTime closedAt(){return closedAt;} List<Item> items(){return items;}
+}

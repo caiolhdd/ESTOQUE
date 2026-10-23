@@ -9,9 +9,9 @@ public final class StockMovement {
   private final MovementType type;
   private final MovementReason reason;
   private final BigDecimal quantity;
-  private final String responsible, originDestination, document, note;
+  private final String responsible, employee, originDestination, document, note;
   private final LocalDateTime occurredAt;
-  private StockMovement(Long id,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String originDestination,String document,String note,LocalDateTime occurredAt){
+  private StockMovement(Long id,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String employee,String originDestination,String document,String note,LocalDateTime occurredAt){
     if(productId==null) throw new IllegalArgumentException("Selecione um produto.");
     if(type==null||reason==null) throw new IllegalArgumentException("Tipo e motivo são obrigatórios.");
     if(quantity==null||quantity.signum()<=0) throw new IllegalArgumentException("A quantidade deve ser maior que zero.");
@@ -19,10 +19,14 @@ public final class StockMovement {
     if(reason==MovementReason.TRANSFERENCIA) throw new IllegalArgumentException("Transferência deve ser registrada pelo caso de uso próprio para manter origem, trânsito e destino atômicos.");
     if((reason==MovementReason.COMPRA||reason==MovementReason.DEVOLUCAO)&&type!=MovementType.ENTRADA) throw new IllegalArgumentException("Este motivo exige uma entrada.");
     if((reason==MovementReason.VENDA||reason==MovementReason.DEVOLUCAO_FORNECEDOR||reason==MovementReason.PERDA)&&type!=MovementType.SAIDA) throw new IllegalArgumentException("Este motivo exige uma saída.");
+    if(reason==MovementReason.RETIRADA_FUNCIONARIO&&type!=MovementType.SAIDA) throw new IllegalArgumentException("Retirada por funcionário exige uma saída.");
+    if(reason==MovementReason.DEVOLUCAO_FUNCIONARIO&&type!=MovementType.ENTRADA) throw new IllegalArgumentException("Devolução de funcionário exige uma entrada.");
+    if(involvesEmployee(reason)&&(employee==null||employee.isBlank())) throw new IllegalArgumentException("Informe o funcionário que retirou ou devolveu o item.");
     if(reason==MovementReason.LEGADO) throw new IllegalArgumentException("Selecione um motivo válido para o movimento.");
-    this.id=id;this.productId=productId;this.type=type;this.reason=reason;this.quantity=quantity;this.responsible=responsible.trim();this.originDestination=originDestination;this.document=document;this.note=note;this.occurredAt=occurredAt==null?LocalDateTime.now():occurredAt;
+    this.id=id;this.productId=productId;this.type=type;this.reason=reason;this.quantity=quantity;this.responsible=responsible.trim();this.employee=employee==null||employee.isBlank()?null:employee.trim();this.originDestination=originDestination;this.document=document;this.note=note;this.occurredAt=occurredAt==null?LocalDateTime.now():occurredAt;
   }
-  public static StockMovement register(Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String originDestination,String document,String note){return new StockMovement(null,productId,type,reason,quantity,responsible,originDestination,document,note,LocalDateTime.now());}
-  public static StockMovement restore(Long id,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String originDestination,String document,String note,LocalDateTime occurredAt){return new StockMovement(id,productId,type,reason,quantity,responsible,originDestination,document,note,occurredAt);}
-  public Long id(){return id;} public Long productId(){return productId;} public MovementType type(){return type;} public MovementReason reason(){return reason;} public BigDecimal quantity(){return quantity;} public String responsible(){return responsible;} public String originDestination(){return originDestination;} public String document(){return document;} public String note(){return note;} public LocalDateTime occurredAt(){return occurredAt;}
+  public static boolean involvesEmployee(MovementReason r){return r==MovementReason.RETIRADA_FUNCIONARIO||r==MovementReason.DEVOLUCAO_FUNCIONARIO;}
+  public static StockMovement register(Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String employee,String originDestination,String document,String note){return new StockMovement(null,productId,type,reason,quantity,responsible,employee,originDestination,document,note,LocalDateTime.now());}
+  public static StockMovement restore(Long id,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String employee,String originDestination,String document,String note,LocalDateTime occurredAt){return new StockMovement(id,productId,type,reason,quantity,responsible,employee,originDestination,document,note,occurredAt);}
+  public Long id(){return id;} public Long productId(){return productId;} public MovementType type(){return type;} public MovementReason reason(){return reason;} public BigDecimal quantity(){return quantity;} public String responsible(){return responsible;} public String employee(){return employee;} public String originDestination(){return originDestination;} public String document(){return document;} public String note(){return note;} public LocalDateTime occurredAt(){return occurredAt;}
 }

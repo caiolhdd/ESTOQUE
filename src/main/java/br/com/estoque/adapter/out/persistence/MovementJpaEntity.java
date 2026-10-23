@@ -5,10 +5,10 @@ import br.com.estoque.domain.inventory.MovementType; import br.com.estoque.domai
   @ManyToOne(optional=false,fetch=FetchType.EAGER) @JoinColumn(name="produto_id",nullable=false) private ProductJpaEntity product;
   @Enumerated(EnumType.STRING) @Column(name="tipo") private MovementType type;
   @Enumerated(EnumType.STRING) @Column(name="motivo") private MovementReason reason;
-  @Column(name="quantidade") private BigDecimal quantity; @Column(name="responsavel") private String responsible;
+  @Column(name="quantidade") private BigDecimal quantity; @Column(name="responsavel") private String responsible; @Column(name="funcionario") private String employee;
   @Column(name="origem_destino") private String originDestination; @Column(name="documento") private String document;
   @Column(name="observacao") private String note; @Column(name="realizado_em") private LocalDateTime occurredAt;
   protected MovementJpaEntity(){}
-  MovementJpaEntity(Long id,ProductJpaEntity product,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String originDestination,String document,String note,LocalDateTime occurredAt){this.id=id;this.product=product;this.type=type;this.reason=reason;this.quantity=quantity;this.responsible=responsible;this.originDestination=originDestination;this.document=document;this.note=note;this.occurredAt=occurredAt;}
-  Long id(){return id;} ProductJpaEntity product(){return product;} MovementType type(){return type;} MovementReason reason(){return reason;} BigDecimal quantity(){return quantity;} String responsible(){return responsible;} String originDestination(){return originDestination;} String document(){return document;} String note(){return note;} LocalDateTime occurredAt(){return occurredAt;}
+  MovementJpaEntity(Long id,ProductJpaEntity product,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String employee,String originDestination,String document,String note,LocalDateTime occurredAt){this.id=id;this.product=product;this.type=type;this.reason=reason;this.quantity=quantity;this.responsible=responsible;this.employee=employee;this.originDestination=originDestination;this.document=document;this.note=note;this.occurredAt=occurredAt;}
+  Long id(){return id;} ProductJpaEntity product(){return product;} MovementType type(){return type;} MovementReason reason(){return reason;} BigDecimal quantity(){return quantity;} String responsible(){return responsible;} String employee(){return employee;} String originDestination(){return originDestination;} String document(){return document;} String note(){return note;} LocalDateTime occurredAt(){return occurredAt;}
 }

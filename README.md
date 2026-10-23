@@ -17,6 +17,8 @@ Aplicação web em Java 17, Spring Boot, Thymeleaf e H2. A estrutura Java usa ar
 - Cadastro com SKU único, unidade, categoria e nível mínimo.
 - Entrada e saída com motivo obrigatório, responsável, data/hora, origem/destino e documento.
 - Saída não pode exceder o saldo; o saldo e o movimento são gravados na mesma transação.
+- Cadastro de funcionários (técnicos) e clientes; itens classificados como peça, ferramenta ou equipamento.
+- Atendimento: funcionário + cliente. Retirada baixa o estoque, devolução repõe, uso no cliente baixa só o que está com o técnico. Ferramenta não pode ser marcada como usada. O atendimento só encerra quando nada fica pendente com o funcionário.
 - O domínio é independente de JPA; os adaptadores convertem entre objetos de persistência e objetos de domínio.
 
 ## Limites atuais
@@ -27,4 +29,4 @@ Esta refatoração estrutura a base para os casos de uso definidos em [ARQUITETU
 
 Com JDK 17+ e Maven 3.9+: `mvn spring-boot:run`, depois acesse http://localhost:8081. O banco local fica em `data/estoque.mv.db`.
 
-API inicial: `GET /api/produtos` e `GET /api/movimentos`.
+API: `GET /api/produtos`, `GET /api/movimentos` e `GET /api/atendimentos`.
