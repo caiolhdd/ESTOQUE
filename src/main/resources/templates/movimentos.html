@@ -6,7 +6,7 @@
 <div class="main"><main class="page">
   <div class="page-head">
     <div><h1>Movimentações</h1><p>Toda entrada e saída do estoque, inclusive retiradas e devoluções de técnicos.</p></div>
-    <div class="actions"><button class="btn" type="button" data-open="dlg-mov"><svg th:replace="~{fragments :: icon('plus')}"></svg>Entrada / saída</button></div>
+    <div class="actions"><a class="btn ghost" href="/movimentos/lote?tipo=ENTRADA">Recebimento manual</a><a class="btn ghost" href="/movimentos/lote?tipo=SAIDA">Saída em lote</a><button class="btn" type="button" data-open="dlg-mov"><svg th:replace="~{fragments :: icon('plus')}"></svg>Entrada / saída</button></div>
   </div>
   <th:block th:replace="~{fragments :: flash}"></th:block>
 

@@ -316,3 +316,9 @@ document.querySelectorAll('[data-pick-or-new]').forEach(box=>{
 
 // "Ajustar" na linha do modelo já abre o ajuste com aquele modelo selecionado.
 document.querySelectorAll('[data-modelo]').forEach(b=>b.addEventListener('click',()=>{const s=document.querySelector('#dlg-saldo [name=modeloId]');if(s)s.value=b.dataset.modelo}));
+
+// Retirada no atendimento: item com número de série pede os números e a quantidade acompanha.
+(()=>{const bloco=document.querySelector('[data-series-retirada]');if(!bloco)return;const form=bloco.closest('form'),item=form.querySelector('[name=productId]'),qtd=form.querySelector('[name=quantidade]'),txt=bloco.querySelector('textarea'),disp=bloco.querySelector('[data-series-disp]');
+  const contar=()=>{if(!bloco.hidden)qtd.value=txt.value.split(/[\r\n,;]+/).map(s=>s.trim()).filter(Boolean).length||''};
+  const atualizar=()=>{const o=item.selectedOptions[0];const serie=o?.dataset.serie==='true';bloco.hidden=!serie;txt.required=serie;qtd.readOnly=serie;if(serie){disp.textContent=o.dataset.disponiveis?'Em estoque: '+o.dataset.disponiveis.split(' ').join(', '):'Nenhum número de série em estoque.';contar()}else{txt.value='';disp.textContent=''}};
+  item.addEventListener('change',atualizar);txt.addEventListener('input',contar);atualizar();})();

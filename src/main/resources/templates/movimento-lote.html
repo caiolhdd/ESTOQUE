@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${tipo.name() == 'ENTRADA'} ? 'Recebimento manual' : 'Saída em lote')}"></head>
+<body>
+<th:block th:replace="~{fragments :: shell}"></th:block>
+<div class="main"><main class="page">
+  <a class="back" th:href="@{/movimentos}"><svg th:replace="~{fragments :: icon('arrow-left')}"></svg>Movimentações</a>
+  <div class="page-head"><div>
+    <h1 th:text="${tipo.name() == 'ENTRADA'} ? 'Recebimento manual' : 'Saída em lote'">Saída em lote</h1>
+    <p th:text="${tipo.name() == 'ENTRADA'} ? 'Vários itens entrando juntos, sem NF-e. Informe data e hora e a entrada é lançada na hora.' : 'Vários itens saindo juntos (ex.: um pacote). Informe data e hora e a saída é lançada na hora.'"></p></div>
+    <div class="actions"><a class="btn ghost" th:href="@{/movimentos/lote(tipo=${tipo.name() == 'ENTRADA'} ? 'SAIDA' : 'ENTRADA')}" th:text="${tipo.name() == 'ENTRADA'} ? 'Ir para saída em lote' : 'Ir para recebimento manual'"></a></div>
+  </div>
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+
+  <form method="post" th:action="@{/movimentos/lote}" data-lote>
+    <input type="hidden" name="tipo" th:value="${tipo}">
+    <section class="card" style="margin-bottom:18px">
+      <div class="card-head"><h2>Dados do lote</h2></div>
+      <div class="card-body form">
+        <div class="field"><label>Data</label><input name="data" type="date" required th:value="${#temporals.format(#temporals.createNow(),'yyyy-MM-dd')}"></div>
+        <div class="field"><label>Hora</label><input name="hora" type="time" required th:value="${#temporals.format(#temporals.createNow(),'HH:mm')}"></div>
+        <div class="field"><label>Motivo</label><select name="motivo" required>
+          <option th:each="m:${motivos}" th:if="${m.name() == 'AJUSTE_MANUAL' or ((m.name() == 'COMPRA' or m.name() == 'DEVOLUCAO' or m.name() == 'REPOSICAO_FORNECEDOR') == (tipo.name() == 'ENTRADA'))}" th:value="${m}" th:text="${@fmt.reason(m)}"></option></select></div>
+        <div class="field"><label>Responsável</label><input name="responsavel" required list="lote-funcionarios" autocomplete="off" placeholder="Funcionário"><datalist id="lote-funcionarios"><option th:each="f:${funcionarios}" th:value="${f}"></option></datalist></div>
+        <div class="field"><label th:text="${tipo.name() == 'ENTRADA'} ? 'Origem (fornecedor, cliente ou local)' : 'Destino (cliente ou local)'">Destino</label><input name="origemDestino" maxlength="160"></div>
+        <div class="field"><label>Documento <span class="hint">(opcional)</span></label><input name="documento" maxlength="100" placeholder="Pedido, romaneio, pacote"></div>
+        <div class="field full"><label>Observação <span class="hint">(opcional)</span></label><input name="observacao" maxlength="400"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Itens</h2><p class="sub">Para itens com número de série, informe um número por linha; a quantidade acompanha.</p></div><button class="btn ghost" type="button" data-lote-add><svg th:replace="~{fragments :: icon('plus')}"></svg>Adicionar item</button></div>
+      <div class="card-body" data-lote-linhas>
+        <div class="form lote-linha" data-lote-linha>
+          <div class="field full"><label>Item</label><select name="produtoId" required data-lote-item><option value="">Selecione</option>
+            <option th:each="p:${produtos}" th:value="${p.id}" th:text="${p.nome + ' · ' + p.codigo + ' · saldo ' + @fmt.qty(p.estoqueAtual) + ' ' + p.unidade}" th:attr="data-serie=${p.controlaSerie},data-disponiveis=${disponiveis.get(p.id)}"></option></select></div>
+          <div class="field" data-lote-modelo hidden><label>Modelo</label><select name="modeloId"><option value="">Selecione</option><option th:each="m:${modelos}" th:if="${m.ativo}" th:value="${m.id}" th:text="${m.nome}" th:attr="data-produto=${m.produtoId}"></option></select></div>
+          <div class="field"><label>Quantidade</label><input name="quantidade" type="number" step="0.01" min="0.01" required></div>
+          <div class="field" th:if="${tipo.name() == 'ENTRADA'}"><label>Custo unitário <span class="hint">(opcional, atualiza o custo médio)</span></label><input name="custo" inputmode="decimal" placeholder="0,00"></div>
+          <div class="field" data-lote-series hidden><label>Números de série</label><textarea name="series" rows="3" placeholder="Um por linha"></textarea><span class="sub" data-lote-disp></span></div>
+          <div class="form-actions"><button class="btn ghost btn-small" type="button" data-lote-remover>Remover</button></div>
+        </div>
+      </div>
+      <div class="card-body"><div class="form-actions"><a class="btn ghost" th:href="@{/movimentos}">Cancelar</a><button class="btn" type="submit" th:text="${tipo.name() == 'ENTRADA'} ? 'Registrar entrada' : 'Registrar saída'">Registrar</button></div></div>
+    </section>
+  </form>
+</main></div>
+<script>
+(()=>{const form=document.querySelector('[data-lote]');if(!form)return;const saida=form.tipo.value==='SAIDA';const lista=form.querySelector('[data-lote-linhas]');const modelo=lista.firstElementChild.cloneNode(true);
+  const ligar=linha=>{const item=linha.querySelector('[data-lote-item]'),qtd=linha.querySelector('[name=quantidade]'),bloco=linha.querySelector('[data-lote-series]'),txt=bloco.querySelector('textarea'),disp=linha.querySelector('[data-lote-disp]');
+    const contar=()=>{const n=txt.value.split(/[\r\n,;]+/).map(s=>s.trim()).filter(Boolean).length;if(!bloco.hidden){qtd.value=n||'';}};
+    const blocoModelo=linha.querySelector('[data-lote-modelo]'),modeloSel=blocoModelo.querySelector('select');
+    item.addEventListener('change',()=>{const o=item.selectedOptions[0];let tem=false;[...modeloSel.options].forEach(op=>{if(!op.value)return;const ok=op.dataset.produto===item.value;op.hidden=!ok;tem=tem||ok});modeloSel.value='';blocoModelo.hidden=!tem;modeloSel.required=tem;const serie=o?.dataset.serie==='true';bloco.hidden=!serie;qtd.readOnly=serie;txt.value='';qtd.value='';
+      disp.textContent=serie&&saida?(o.dataset.disponiveis?'Em estoque: '+o.dataset.disponiveis.split(' ').join(', '):'Nenhum número de série em estoque.'):''});
+    txt.addEventListener('input',contar);
+    linha.querySelector('[data-lote-remover]').addEventListener('click',()=>{if(lista.children.length>1)linha.remove()});};
+  ligar(lista.firstElementChild);
+  form.querySelector('[data-lote-add]').addEventListener('click',()=>{const n=modelo.cloneNode(true);lista.append(n);ligar(n);n.querySelector('select').focus()});
+})();
+</script>
+</body>
+</html>

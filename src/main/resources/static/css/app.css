@@ -249,3 +249,4 @@ html.sidebar-collapsed .topbar{margin-left:60px}
 @media (max-width:900px){.topbar,html.sidebar-collapsed .topbar{margin-left:0}}
 .col-off{display:none!important}
 .toolbar select{width:auto;max-width:240px}
+.lote-linha{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}.lote-linha:last-child{border-bottom:0;margin-bottom:0}
