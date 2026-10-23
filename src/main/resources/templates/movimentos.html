@@ -73,8 +73,8 @@
         <input id="m-od" name="originDestination" maxlength="160" list="m-locais" autocomplete="off">
         <datalist id="m-locais"><option th:each="c:${clientes}" th:value="${c}" label="Cliente"></option><option th:each="f:${fornecedores}" th:value="${f}" label="Fornecedor"></option></datalist></div>
       <div class="field"><label for="m-resp">Responsável <span class="hint">(escolha ou digite um novo)</span></label>
-        <input id="m-resp" name="responsible" maxlength="120" required list="m-funcionarios" autocomplete="off" placeholder="Funcionário">
-        <datalist id="m-funcionarios"><option th:each="f:${funcionarios}" th:value="${f}"></option></datalist></div>
+        <select name="responsible" required data-combobox id="m-resp"><option value="">Selecione o funcionário</option><option th:each="f:${funcionarios}" th:value="${f}" th:text="${f}"></option></select>
+        </div>
       <div class="field"><label for="m-doc">Documento <span class="hint">(opcional)</span></label><input id="m-doc" name="document" maxlength="100" placeholder="NF, pedido"></div>
       <div class="field full"><label for="m-obs">Observação <span class="hint">(opcional)</span></label><input id="m-obs" name="note" maxlength="500"></div>
       <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Registrar</button></div>

@@ -75,7 +75,7 @@
       <div class="field"><label>Saldo físico desejado</label><input name="saldoDesejado" type="number" step="0.01" min="0" required></div>
       <div class="field"><label>Data</label><input name="data" type="date" th:value="${#temporals.format(#temporals.createNow(),'yyyy-MM-dd')}" required></div>
       <div class="field"><label>Hora</label><input name="hora" type="time" th:value="${#temporals.format(#temporals.createNow(),'HH:mm')}" required></div>
-      <div class="field"><label>Responsável</label><input name="responsavel" required list="m-funcionarios" placeholder="Funcionário"></div>
+      <div class="field"><label>Responsável</label><select name="responsavel" required data-combobox><option value="">Selecione o funcionário</option><option th:each="f:${funcionarios}" th:value="${f}" th:text="${f}"></option></select></div>
       <div class="field full"><label>Observação</label><input name="observacao" maxlength="500" placeholder="Ex.: contagem física do almoxarifado"></div>
       <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar ajuste</button></div>
     </form>
@@ -96,7 +96,7 @@
       <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Cadastrar unidade</button></div>
     </form>
   </dialog>
-  <datalist id="m-funcionarios"><option th:each="f:${funcionarios}" th:value="${f}"></option></datalist>
+  
   <section class="card" th:if="${fotosPorUnidade != null}" style="margin-bottom:18px"><div class="card-head"><h2>Fotos por número de série</h2></div><div class="gallery"><figure th:each="u:${unidades}" th:with="fs=${fotosPorUnidade[u.id]}" class="photo"><a th:if="${!fs.isEmpty()}" th:href="@{/unidades/{id}(id=${u.id})}"><img class="unidade-thumb" th:src="@{/fotos-unidade/{id}(id=${fs[0].id})}" alt="Foto da unidade"></a><figcaption><strong th:text="${u.numeroSerie}"></strong><span class="sub" th:text="${fs.size() + (fs.size() == 1 ? ' foto' : ' fotos')}"></span><a class="btn btn-small" th:href="@{/unidades/{id}(id=${u.id})}" th:text="${fs.isEmpty() ? 'Adicionar foto' : 'Gerenciar fotos'}"></a></figcaption></figure></div></section>
 </main></div>
 </body>
