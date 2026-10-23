@@ -7,23 +7,32 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script>try{if(localStorage.getItem('sidebar')==='recolhida')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
   <script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
 
 <th:block th:fragment="shell">
-  <aside class="sidebar" aria-label="Navegação principal">
-    <div class="brand"><span class="brand-mark"><svg th:replace="~{fragments :: icon('box')}"></svg></span>Armazém</div>
-    <nav class="nav">
-      <a th:each="n:${ {{'painel','/','Painel','grid'},{'atendimentos','/atendimentos','Atendimentos','route'},{'estoque','/estoque','Estoque','box'},{'recebimentos','/recebimentos','Recebimentos','inbox'},{'pendencias','/pendencias','Pendências','flag'},{'movimentos','/movimentos','Movimentações','arrows'},{'funcionarios','/funcionarios','Funcionários','users'},{'clientes','/clientes','Clientes','building'}} }"
-         th:href="@{${n[1]}}" th:attr="aria-current=${pagina == n[0]} ? 'page' : null"><svg th:replace="~{fragments :: icon(${n[3]})}"></svg><span th:text="${n[2]}"></span></a>
-    </nav>
+  <th:block th:with="itens=${ {{'painel','/','Painel','grid','Operação'},{'atendimentos','/atendimentos','Atendimentos','route','Operação'},{'estoque','/estoque','Estoque','box','Operação'},{'movimentos','/movimentos','Movimentações','arrows','Operação'},{'recebimentos','/recebimentos','Recebimentos','inbox','Compras'},{'pendencias','/pendencias','Pendências','flag','Compras'},{'funcionarios','/funcionarios','Funcionários','users','Cadastros'},{'clientes','/clientes','Clientes','building','Cadastros'}} }">
+  <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
+    <div class="sidebar-header"><a class="brand" th:href="@{/}"><span class="brand-mark"><svg th:replace="~{fragments :: icon('box')}"></svg></span><span class="label">Armazém</span></a></div>
+    <div class="sidebar-content">
+      <div class="sidebar-group" th:each="g:${ {'Operação','Compras','Cadastros'} }">
+        <div class="sidebar-group-label" th:text="${g}">Grupo</div>
+        <nav class="nav">
+          <a th:each="n:${itens}" th:if="${n[4] == g}" th:href="@{${n[1]}}" th:title="${n[2]}" th:attr="aria-current=${pagina == n[0]} ? 'page' : null"><svg th:replace="~{fragments :: icon(${n[3]})}"></svg><span class="label" th:text="${n[2]}"></span></a>
+        </nav>
+      </div>
+    </div>
+    <div class="sidebar-footer">Armazém · controle de estoque</div>
   </aside>
-  <header class="mobile-top"><span class="brand-mark"><svg th:replace="~{fragments :: icon('box')}"></svg></span>Armazém</header>
-  <nav class="tabbar" aria-label="Navegação principal">
-    <a th:each="n:${ {{'painel','/','Painel','grid'},{'atendimentos','/atendimentos','Campo','route'},{'estoque','/estoque','Estoque','box'},{'recebimentos','/recebimentos','Receber','inbox'},{'pendencias','/pendencias','Pendências','flag'},{'movimentos','/movimentos','Histórico','arrows'},{'funcionarios','/funcionarios','Equipe','users'},{'clientes','/clientes','Clientes','building'}} }"
-       th:href="@{${n[1]}}" th:attr="aria-current=${pagina == n[0]} ? 'page' : null"><svg th:replace="~{fragments :: icon(${n[3]})}"></svg><span th:text="${n[2]}"></span></a>
-  </nav>
+  <div class="sidebar-backdrop" data-sidebar-close></div>
+  <header class="topbar">
+    <button class="icon-btn" type="button" data-sidebar-toggle aria-controls="sidebar" aria-label="Abrir ou recolher o menu"><svg th:replace="~{fragments :: icon('panel')}"></svg></button>
+    <span class="sep"></span>
+    <span class="topbar-title" th:each="n:${itens}" th:if="${pagina == n[0]}" th:text="${n[2]}"></span>
+  </header>
+  </th:block>
 </th:block>
 
 <th:block th:fragment="flash">
@@ -80,6 +89,8 @@
   <g th:case="'flag'"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></g>
   <g th:case="'camera'"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></g>
   <g th:case="'file'"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></g>
+  <g th:case="'panel'"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></g>
+  <g th:case="'columns'"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></g>
   <g th:case="'clock'"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
 </svg>
 

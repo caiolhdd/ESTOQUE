@@ -13,8 +13,8 @@ public final class FieldServiceService implements FieldServiceUseCase, DispatchT
     return calls.save(call);
   });}
   @Override public ServiceCall withdraw(Long callId,Long productId,BigDecimal quantity,String responsible){return transactions.required(()->calls.save(withdrawInto(call(callId),productId,quantity,responsible)));}
-  @Override public ServiceCall giveBack(Long callId,Long productId,BigDecimal quantity,String responsible){return transactions.required(()->{
-    ServiceCall call=call(callId).giveBack(productId,quantity); post(call,productId,MovementType.ENTRADA,MovementReason.DEVOLUCAO_FUNCIONARIO,quantity,responsible); return calls.save(call);
+  @Override public ServiceCall giveBack(Long callId,Long productId,BigDecimal quantity,String responsible,ItemCondition condition){return transactions.required(()->{
+    ServiceCall call=call(callId).giveBack(productId,quantity); post(call,productId,MovementType.ENTRADA,MovementReason.DEVOLUCAO_FUNCIONARIO,quantity,responsible,condition); return calls.save(call);
   });}
   @Override public ServiceCall use(Long callId,Long productId,BigDecimal quantity){return transactions.required(()->{
     Product p=products.findById(productId).orElseThrow(()->new ProductNotFoundException(productId)); return calls.save(call(callId).use(productId,p.kind(),quantity));
@@ -30,10 +30,10 @@ public final class FieldServiceService implements FieldServiceUseCase, DispatchT
   private ServiceCall withdrawInto(ServiceCall call,Long productId,BigDecimal quantity,String responsible){
     if(productId==null)throw new IllegalArgumentException("Selecione o item.");
     // shortcut: itens com número de série ainda saem por quantidade; exigir as unidades quando o cadastro de séries existir.
-    ServiceCall next=call.withdraw(productId,quantity); post(next,productId,MovementType.SAIDA,MovementReason.RETIRADA_FUNCIONARIO,quantity,responsible); return next;
+    ServiceCall next=call.withdraw(productId,quantity); post(next,productId,MovementType.SAIDA,MovementReason.RETIRADA_FUNCIONARIO,quantity,responsible,null); return next;
   }
-  private void post(ServiceCall call,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible){
-    ledger.post(new StockLedger.Entry(productId,type,reason,quantity,null,responsible,employee(call.employeeId()).name(),client(call.clientId()).name(),"Atendimento #"+call.id(),null));
+  private void post(ServiceCall call,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,ItemCondition condition){
+    ledger.post(new StockLedger.Entry(productId,type,reason,quantity,null,responsible,employee(call.employeeId()).name(),client(call.clientId()).name(),"Atendimento #"+call.id(),null,condition));
   }
   private ServiceCall call(Long id){return calls.findById(id).orElseThrow(()->new IllegalArgumentException("Atendimento "+id+" não encontrado."));}
   private Employee employee(Long id){return employees.findById(id).orElseThrow(()->new IllegalArgumentException("Funcionário "+id+" não encontrado."));}

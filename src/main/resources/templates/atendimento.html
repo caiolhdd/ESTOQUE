@@ -42,6 +42,7 @@
               <input type="hidden" name="productId" th:value="${i.produto.id}">
               <input name="quantidade" type="number" step="0.01" min="0.01" th:max="${i.pendente}" th:value="${i.pendente}" aria-label="Quantidade" required>
               <input name="responsavel" placeholder="Recebido por" maxlength="120" aria-label="Recebido por">
+              <label class="check" title="A peça voltou ruim do cliente"><input type="checkbox" name="defeito" value="true">Com defeito</label>
               <label class="btn ghost sm" title="Foto do estado na devolução (opcional)"><svg th:replace="~{fragments :: icon('camera')}"></svg><span>Foto</span><input name="foto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onchange="this.previousElementSibling.textContent=this.files.length?'Foto ✓':'Foto'"></label>
               <button class="btn sm" type="submit" onclick="this.form.responsavel.required=true">Devolver</button>
               <button class="btn ghost sm" type="submit" th:if="${i.produto.tipoItem.consumable()}" th:formaction="@{/atendimentos/{id}/usar(id=${a.id})}" onclick="this.form.responsavel.required=false">Usado</button>

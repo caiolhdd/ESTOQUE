@@ -18,18 +18,19 @@
       <button type="button" aria-pressed="false" data-value="EQUIPAMENTO">Equipamentos</button>
     </div>
     <label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Buscar por nome, código, fabricante ou categoria" aria-label="Buscar item" data-filter="#items"></label>
+    <div class="menu"><button class="btn ghost" type="button" data-columns="#tabela-estoque"><svg th:replace="~{fragments :: icon('columns')}"></svg>Colunas</button></div>
   </div>
 
-  <section class="card"><div class="table-wrap"><table class="responsive">
-    <thead><tr><th>Item</th><th>Tipo</th><th>Fabricante</th><th>Categoria</th><th class="num">Saldo</th><th class="num">Mínimo</th><th>Situação</th></tr></thead>
+  <section class="card"><div class="table-wrap"><table class="responsive data-table" id="tabela-estoque">
+    <thead><tr><th data-sort="text">Item</th><th data-sort="text">Tipo</th><th data-sort="text">Fabricante</th><th data-sort="text">Categoria</th><th class="num" data-sort="num">Saldo</th><th class="num" data-sort="num">Mínimo</th><th data-sort="text">Situação</th></tr></thead>
     <tbody id="items">
       <tr th:each="p:${produtos}" th:attr="data-state=${p.tipoItem},data-search=${#strings.toLowerCase(p.codigo+' '+p.nome+' '+(p.fabricante?:'')+' '+(p.categoria?:''))}">
         <td class="lead"><a class="who" th:href="@{/estoque/{id}(id=${p.id})}"><img th:if="${fotosPrincipais[p.id] != null}" class="thumb" th:src="@{/fotos/{f}(f=${fotosPrincipais[p.id]})}" alt="" loading="lazy"><span th:unless="${fotosPrincipais[p.id] != null}" class="thumb empty-thumb"><svg th:replace="~{fragments :: icon('camera')}"></svg></span><span><span class="strong" th:text="${p.nome}">Item</span><span class="sub" th:text="${p.codigo}">SKU</span></span></a></td>
         <td data-label="Tipo"><span th:replace="~{fragments :: kind(${p.tipoItem})}"></span></td>
         <td data-label="Fabricante" th:text="${p.fabricante?:'—'}">—</td>
         <td data-label="Categoria" th:text="${p.categoria?:'—'}">—</td>
-        <td data-label="Saldo" class="num strong" th:classappend="${p.repor()} ? 'warn-text'" th:text="${@fmt.qty(p.estoqueAtual)+' '+p.unidade}">0</td>
-        <td data-label="Mínimo" class="num" th:text="${@fmt.qty(p.estoqueMinimo)+' '+p.unidade}">0</td>
+        <td data-label="Saldo" class="num strong" th:attr="data-value=${p.estoqueAtual}" th:classappend="${p.repor()} ? 'warn-text'" th:text="${@fmt.qty(p.estoqueAtual)+' '+p.unidade}">0</td>
+        <td data-label="Mínimo" class="num" th:attr="data-value=${p.estoqueMinimo}" th:text="${@fmt.qty(p.estoqueMinimo)+' '+p.unidade}">0</td>
         <td data-label="Situação"><span th:if="${p.repor()}" class="badge warn">Repor</span><span th:unless="${p.repor()}" class="badge ok">Normal</span></td>
       </tr>
       <tr th:if="${produtos.isEmpty()}"><td colspan="7" class="empty"><svg th:replace="~{fragments :: icon('box')}"></svg><div>Nenhum item cadastrado. Comece pelo botão “Novo item”.</div></td></tr>

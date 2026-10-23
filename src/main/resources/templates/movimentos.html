@@ -11,40 +11,64 @@
   <th:block th:replace="~{fragments :: flash}"></th:block>
 
   <div class="toolbar">
-    <div class="tabs" data-scope="#movs" role="group" aria-label="Tipo">
-      <button type="button" aria-pressed="true" data-value="">Todas</button>
-      <button type="button" aria-pressed="false" data-value="ENTRADA">Entradas</button>
-      <button type="button" aria-pressed="false" data-value="SAIDA">Saídas</button>
+    <div class="filters">
+      <label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Item, técnico, documento" aria-label="Buscar movimentação" data-filter="#movs"></label>
+      <div class="tabs" data-scope="#movs" role="group" aria-label="Tipo">
+        <button type="button" aria-pressed="true" data-value="">Todas</button>
+        <button type="button" aria-pressed="false" data-value="ENTRADA">Entradas</button>
+        <button type="button" aria-pressed="false" data-value="SAIDA">Saídas</button>
+      </div>
+      <select data-scope="#movs" data-filter-field="local" aria-label="Cliente, origem ou destino">
+        <option value="">Todos os clientes / locais</option>
+        <option th:each="l:${locais}" th:value="${#strings.toLowerCase(l)}" th:text="${l}"></option>
+      </select>
+      <select data-scope="#movs" data-filter-field="motivo" aria-label="Motivo">
+        <option value="">Todos os motivos</option>
+        <option th:each="m:${todosMotivos}" th:unless="${m.name() == 'LEGADO' or m.name() == 'TRANSFERENCIA'}" th:value="${m}" th:text="${@fmt.reason(m)}"></option>
+      </select>
+      <select data-scope="#movs" data-filter-field="condicao" aria-label="Condição">
+        <option value="">Qualquer condição</option>
+        <option value="DEFEITO">Chegou com defeito</option>
+        <option value="BOM">Chegou em bom estado</option>
+      </select>
     </div>
-    <label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Item, técnico, cliente, documento" aria-label="Buscar movimentação" data-filter="#movs"></label>
+    <div class="menu"><button class="btn ghost" type="button" data-columns="#tabela-movimentos"><svg th:replace="~{fragments :: icon('columns')}"></svg>Colunas</button></div>
   </div>
 
-  <section class="card"><div class="table-wrap"><table class="responsive">
-    <thead><tr><th>Data</th><th>Item</th><th>Motivo</th><th class="num">Qtd.</th><th>Técnico</th><th>Origem / destino</th><th>Responsável</th><th>Documento</th></tr></thead>
+  <section class="card"><div class="table-wrap"><table class="responsive data-table" id="tabela-movimentos">
+    <thead><tr><th data-sort="text">Item</th><th data-sort="date">Data</th><th data-sort="text">Motivo</th><th class="num" data-sort="num">Qtd.</th><th>Condição</th><th data-sort="text">Origem / destino</th><th data-sort="text">Técnico</th><th data-sort="text">Responsável</th><th>Documento</th></tr></thead>
     <tbody id="movs">
-      <tr th:each="x:${movimentos}" th:attr="data-state=${x.tipo},data-search=${#strings.toLowerCase(x.produto.codigo+' '+x.produto.nome+' '+x.motivo+' '+(x.origemDestino?:'')+' '+x.responsavel+' '+(x.funcionario?:'')+' '+(x.documento?:''))}">
-        <td class="lead"><span class="strong" th:text="${x.produto.nome}">Item</span><span class="sub" th:text="${#temporals.format(x.realizadoEm,'dd/MM/yyyy HH:mm')}">—</span></td>
-        <td data-label="Código" th:text="${x.produto.codigo}">SKU</td>
-        <td data-label="Motivo"><span class="badge" th:classappend="${x.tipo.name() == 'ENTRADA'} ? 'ok' : 'warn'" th:text="${x.motivo}">—</span></td>
-        <td data-label="Quantidade" class="num strong" th:text="${(x.tipo.name() == 'ENTRADA' ? '+' : '−') + @fmt.qty(x.quantidade) + ' ' + x.produto.unidade}">0</td>
-        <td data-label="Técnico" th:text="${x.funcionario?:'—'}">—</td>
+      <tr th:each="x:${movimentos}" th:attr="data-state=${x.tipo},data-motivo=${x.motivo},data-condicao=${x.condicao},data-local=${x.origemDestino != null ? #strings.toLowerCase(#strings.trim(x.origemDestino)) : ''},data-search=${#strings.toLowerCase(x.produto.codigo+' '+x.produto.nome+' '+(x.produto.fabricante?:'')+' '+(x.origemDestino?:'')+' '+x.responsavel+' '+(x.funcionario?:'')+' '+(x.documento?:''))}">
+        <td class="lead"><span class="strong" th:text="${x.produto.nome}">Item</span><span class="sub" th:text="${x.produto.codigo + (x.produto.fabricante != null ? ' · ' + x.produto.fabricante : '')}">SKU</span></td>
+        <td data-label="Data" th:attr="data-value=${x.realizadoEm}" th:text="${#temporals.format(x.realizadoEm,'dd/MM/yyyy HH:mm')}">—</td>
+        <td data-label="Motivo"><span class="badge" th:classappend="${x.tipo.name() == 'ENTRADA'} ? 'ok' : 'warn'" th:text="${@fmt.reason(x.motivo)}">—</span></td>
+        <td data-label="Quantidade" class="num strong" th:attr="data-value=${x.tipo.name() == 'ENTRADA' ? x.quantidade : x.quantidade.negate()}" th:text="${(x.tipo.name() == 'ENTRADA' ? '+' : '−') + @fmt.qty(x.quantidade) + ' ' + x.produto.unidade}">0</td>
+        <td data-label="Condição"><span th:if="${x.condicao != null and x.condicao.name() == 'DEFEITO'}" class="badge warn">Com defeito</span><span th:if="${x.condicao != null and x.condicao.name() == 'BOM'}" class="badge ok">Bom</span><span th:if="${x.condicao == null}">—</span></td>
         <td data-label="Origem / destino" th:text="${x.origemDestino?:'—'}">—</td>
+        <td data-label="Técnico" th:text="${x.funcionario?:'—'}">—</td>
         <td data-label="Responsável" th:text="${x.responsavel}">—</td>
         <td data-label="Documento" th:text="${x.documento?:'—'}">—</td>
       </tr>
-      <tr th:if="${movimentos.isEmpty()}"><td colspan="8" class="empty">Ainda não há movimentações.</td></tr>
+      <tr th:if="${movimentos.isEmpty()}"><td colspan="9" class="empty">Ainda não há movimentações.</td></tr>
     </tbody>
   </table></div></section>
 
   <dialog id="dlg-mov" aria-labelledby="dlg-mov-t">
     <div class="card-head"><div><h2 id="dlg-mov-t">Entrada ou saída</h2><p>Compras, vendas, perdas e ajustes. Retiradas de técnicos são feitas no atendimento.</p></div><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
-    <form class="card-body form" method="post" th:action="@{/movimentos}">
-      <div class="field full"><label for="m-item">Item</label><select id="m-item" name="productId" required><option value="">Selecione</option><option th:each="p:${produtos}" th:value="${p.id}" th:text="${p.nomeCompleto()+' · '+p.codigo+' ('+@fmt.qty(p.estoqueAtual)+' '+p.unidade+')'}"></option></select></div>
+    <form class="card-body form" method="post" th:action="@{/movimentos}" data-movement>
       <div class="field"><label for="m-tipo">Operação</label><select id="m-tipo" name="type" required><option value="ENTRADA">Entrada</option><option value="SAIDA">Saída</option></select></div>
-      <div class="field"><label for="m-motivo">Motivo</label><select id="m-motivo" name="reason" required><option value="">Selecione</option><option th:each="m:${motivos}" th:value="${m}" th:text="${m}"></option></select></div>
+      <div class="field"><label for="m-motivo">Motivo</label><select id="m-motivo" name="reason" required><option value="">Selecione</option>
+        <option th:each="m:${motivos}" th:value="${m}" th:text="${@fmt.reason(m)}"
+                th:attr="data-tipos=${m.name() == 'AJUSTE_MANUAL'} ? 'ENTRADA SAIDA' : (${m.name() == 'COMPRA' or m.name() == 'DEVOLUCAO'} ? 'ENTRADA' : 'SAIDA')"></option></select></div>
+      <div class="field full"><label for="m-item">Item</label><select id="m-item" name="productId" required><option value="">Selecione</option><option th:each="p:${produtos}" th:value="${p.id}" th:text="${p.nomeCompleto()+' · '+p.codigo+' ('+@fmt.qty(p.estoqueAtual)+' '+p.unidade+')'}"></option></select></div>
       <div class="field"><label for="m-qtd">Quantidade</label><input id="m-qtd" name="quantity" type="number" step="0.01" min="0.01" required></div>
-      <div class="field"><label for="m-resp">Responsável</label><input id="m-resp" name="responsible" maxlength="120" required></div>
-      <div class="field"><label for="m-od">Origem ou destino <span class="hint">(opcional)</span></label><input id="m-od" name="originDestination" maxlength="160" placeholder="Fornecedor, cliente, setor"></div>
+      <div class="field" data-when="ENTRADA"><label for="m-cond">Condição do item</label><select id="m-cond" name="condicao"><option value="">Não informada</option><option value="BOM">Bom estado</option><option value="DEFEITO">Com defeito</option></select></div>
+      <div class="field"><label for="m-od"><span data-od-label>Origem</span> <span class="hint">(cliente, fornecedor ou local)</span></label>
+        <input id="m-od" name="originDestination" maxlength="160" list="m-locais" autocomplete="off">
+        <datalist id="m-locais"><option th:each="c:${clientes}" th:value="${c}" label="Cliente"></option><option th:each="f:${fornecedores}" th:value="${f}" label="Fornecedor"></option></datalist></div>
+      <div class="field"><label for="m-resp">Responsável <span class="hint">(escolha ou digite um novo)</span></label>
+        <input id="m-resp" name="responsible" maxlength="120" required list="m-funcionarios" autocomplete="off" placeholder="Funcionário">
+        <datalist id="m-funcionarios"><option th:each="f:${funcionarios}" th:value="${f}"></option></datalist></div>
       <div class="field"><label for="m-doc">Documento <span class="hint">(opcional)</span></label><input id="m-doc" name="document" maxlength="100" placeholder="NF, pedido"></div>
       <div class="field full"><label for="m-obs">Observação <span class="hint">(opcional)</span></label><input id="m-obs" name="note" maxlength="500"></div>
       <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Registrar</button></div>

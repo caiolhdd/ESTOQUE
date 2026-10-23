@@ -19,15 +19,15 @@
     <label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Fornecedor, número ou chave" aria-label="Buscar recebimento" data-filter="#receipts"></label>
   </div>
 
-  <section class="card"><div class="table-wrap"><table class="responsive">
-    <thead><tr><th>NF</th><th>Fornecedor</th><th>Emissão</th><th class="num">Itens</th><th class="num">Valor</th><th>Situação</th></tr></thead>
+  <section class="card"><div class="table-wrap"><table class="responsive data-table" id="tabela-recebimentos">
+    <thead><tr><th data-sort="text">NF</th><th data-sort="text">Fornecedor</th><th data-sort="date">Emissão</th><th class="num" data-sort="num">Itens</th><th class="num" data-sort="num">Valor</th><th data-sort="text">Situação</th></tr></thead>
     <tbody id="receipts">
       <tr th:each="r:${recebimentos}" th:with="f=${fornecedores[r.supplierId()]}" th:attr="data-state=${r.status()},data-search=${#strings.toLowerCase(r.documentLabel()+' '+f.name+' '+r.accessKey())}">
         <td class="lead"><a class="strong" th:href="@{/recebimentos/{id}(id=${r.id()})}" th:text="${r.documentLabel()}">NF</a><span class="sub" th:text="${r.receivedAt() != null} ? ${'Recebida em ' + #temporals.format(r.receivedAt(),'dd/MM/yyyy') + ' por ' + r.receivedBy()} : 'Aguardando conferência'"></span></td>
         <td data-label="Fornecedor" th:text="${f.name}">—</td>
-        <td data-label="Emissão" th:text="${r.issuedAt() != null} ? ${#temporals.format(r.issuedAt(),'dd/MM/yyyy')} : '—'">—</td>
+        <td data-label="Emissão" th:attr="data-value=${r.issuedAt()}" th:text="${r.issuedAt() != null} ? ${#temporals.format(r.issuedAt(),'dd/MM/yyyy')} : '—'">—</td>
         <td data-label="Itens" class="num" th:text="${r.lines().size()}">0</td>
-        <td data-label="Valor" class="num" th:text="${@fmt.money(r.total())}">—</td>
+        <td data-label="Valor" class="num" th:attr="data-value=${r.total()}" th:text="${@fmt.money(r.total())}">—</td>
         <td data-label="Situação"><span th:if="${r.status().name() == 'RASCUNHO'}" class="badge warn">Em conferência</span><span th:unless="${r.status().name() == 'RASCUNHO'}" class="badge ok">Confirmado</span></td>
       </tr>
       <tr th:if="${recebimentos.isEmpty()}"><td colspan="6" class="empty"><svg th:replace="~{fragments :: icon('inbox')}"></svg><div>Nenhuma NF importada ainda.</div></td></tr>

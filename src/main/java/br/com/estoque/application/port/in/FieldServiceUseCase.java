@@ -3,7 +3,8 @@ import br.com.estoque.domain.fieldservice.ServiceCall; import java.math.BigDecim
 public interface FieldServiceUseCase {
   ServiceCall open(Long employeeId,Long clientId,String description);
   ServiceCall withdraw(Long callId,Long productId,BigDecimal quantity,String responsible);
-  ServiceCall giveBack(Long callId,Long productId,BigDecimal quantity,String responsible);
+  /** condition: DEFEITO quando a peça volta ruim do cliente; nulo quando não informado. */
+  ServiceCall giveBack(Long callId,Long productId,BigDecimal quantity,String responsible,br.com.estoque.domain.inventory.ItemCondition condition);
   ServiceCall use(Long callId,Long productId,BigDecimal quantity);
   ServiceCall close(Long callId);
   List<ServiceCall> all();

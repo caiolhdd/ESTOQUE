@@ -4,7 +4,7 @@ import br.com.estoque.application.inventory.*; import br.com.estoque.application
 @Configuration public class ApplicationConfiguration {
   @Bean StockLedger stockLedger(ProductRepositoryPort products,StockMovementRepositoryPort movements){return new ProductStockLedger(products,movements);}
   @Bean CreateProductUseCase createProductUseCase(ProductRepositoryPort products,ManufacturerRepositoryPort manufacturers,TransactionBoundary transactions){return new CreateProductService(products,manufacturers,transactions);}
-  @Bean RegisterStockMovementUseCase registerStockMovementUseCase(StockLedger ledger,TransactionBoundary transactions){return new RegisterStockMovementService(ledger,transactions);}
+  @Bean RegisterStockMovementUseCase registerStockMovementUseCase(StockLedger ledger,EmployeeRepositoryPort employees,TransactionBoundary transactions){return new RegisterStockMovementService(ledger,employees,transactions);}
   @Bean GetDashboardUseCase getDashboardUseCase(ProductRepositoryPort products,StockMovementRepositoryPort movements){return new GetDashboardService(products,movements);}
   @Bean ManageRegistryUseCase manageRegistryUseCase(EmployeeRepositoryPort employees,ClientRepositoryPort clients,TransactionBoundary transactions){return new ManageRegistryService(employees,clients,transactions);}
   @Bean CatalogQuery catalogQuery(ProductRepositoryPort products,ManufacturerRepositoryPort manufacturers){return new CatalogQueryService(products,manufacturers);}

@@ -52,7 +52,7 @@
       <div class="card-head"><div><h2>Últimas movimentações</h2></div><a class="btn ghost sm" th:href="@{/movimentos}">Histórico</a></div>
       <ul class="list">
         <li th:each="x:${movimentos}">
-          <span class="who"><span><span class="strong ellipsis" th:text="${x.produto.nome}">Item</span><span class="sub" th:text="${#temporals.format(x.realizadoEm,'dd/MM HH:mm') + ' · ' + x.motivo + (x.funcionario != null ? ' · ' + x.funcionario : '')}">—</span></span></span>
+          <span class="who"><span><span class="strong ellipsis" th:text="${x.produto.nome}">Item</span><span class="sub" th:text="${#temporals.format(x.realizadoEm,'dd/MM HH:mm') + ' · ' + @fmt.reason(x.motivo) + (x.funcionario != null ? ' · ' + x.funcionario : '')}">—</span></span></span>
           <span class="badge" th:classappend="${x.tipo.name() == 'ENTRADA'} ? 'ok' : 'warn'" th:text="${(x.tipo.name() == 'ENTRADA' ? '+' : '−') + @fmt.qty(x.quantidade)}">0</span>
         </li>
         <li th:if="${movimentos.isEmpty()}" class="empty" style="display:block">Ainda não há movimentações.</li>

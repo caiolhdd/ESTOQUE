@@ -12,8 +12,8 @@
 
   <div class="toolbar"><label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Buscar por nome, CNPJ ou endereço" aria-label="Buscar cliente" data-filter="#clients"></label></div>
 
-  <section class="card"><div class="table-wrap"><table class="responsive">
-    <thead><tr><th>Empresa</th><th>CNPJ / CPF</th><th>Endereço</th><th>Telefone</th></tr></thead>
+  <section class="card"><div class="table-wrap"><table class="responsive data-table" id="tabela-clientes">
+    <thead><tr><th data-sort="text">Empresa</th><th data-sort="text">CNPJ / CPF</th><th data-sort="text">Endereço</th><th>Telefone</th></tr></thead>
     <tbody id="clients">
       <tr th:each="c:${clientes}" th:attr="data-search=${#strings.toLowerCase(c.name+' '+(c.document?:'')+' '+(c.address?:''))}">
         <td class="lead strong" th:text="${c.name}">Empresa</td>
