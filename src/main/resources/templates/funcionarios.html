@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Funcionários')}"></head>
+<body>
+<th:block th:replace="~{fragments :: shell}"></th:block>
+<div class="main"><main class="page">
+  <div class="page-head">
+    <div><h1>Funcionários</h1><p>Onde cada técnico está e o que tem em mãos agora.</p></div>
+    <div class="actions"><button class="btn" type="button" data-open="dlg-func"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo funcionário</button></div>
+  </div>
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+
+  <div class="toolbar"><label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Buscar funcionário ou cliente" aria-label="Buscar funcionário" data-filter="#team"></label></div>
+
+  <div class="calls" id="team">
+    <article th:each="f:${funcionarios}" class="card call" th:attr="data-search=${#strings.toLowerCase(f.nome+' '+(f.atendimentoAtual != null ? f.atendimentoAtual.cliente.name : ''))}">
+      <div class="who"><span class="avatar" th:text="${#strings.substring(f.nome,0,1)}">J</span>
+        <div><div class="strong ellipsis" th:text="${f.nome}">Nome</div><span class="sub" th:text="${f.telefone?:'Sem telefone'}">—</span></div></div>
+      <div th:if="${f.atendimentoAtual}"><span class="sub">Atendendo agora</span>
+        <a class="call-route" th:href="@{/atendimentos/{id}(id=${f.atendimentoAtual.id})}"><svg th:replace="~{fragments :: icon('route')}"></svg><span class="ellipsis" th:text="${f.atendimentoAtual.cliente.name}">Cliente</span></a></div>
+      <div th:unless="${f.atendimentoAtual}"><span class="badge ok">No estoque / livre</span></div>
+      <div th:unless="${f.emPosse.isEmpty()}"><span class="sub" style="margin-bottom:6px">Em mãos</span>
+        <div class="chips"><a th:each="h:${f.emPosse}" class="badge warn plain" th:href="@{/atendimentos/{id}(id=${h.atendimento.id})}" th:title="${h.atendimento.cliente.name}" th:text="${@fmt.qty(h.item.pendente) + ' × ' + h.item.produto.nome}">item</a></div></div>
+    </article>
+  </div>
+  <div th:if="${funcionarios.isEmpty()}" class="card empty"><svg th:replace="~{fragments :: icon('users')}"></svg><div>Nenhum funcionário cadastrado.</div></div>
+
+  <dialog id="dlg-func" aria-labelledby="dlg-func-t">
+    <div class="card-head"><h2 id="dlg-func-t">Novo funcionário</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <form class="card-body form" method="post" th:action="@{/funcionarios}">
+      <div class="field full"><label for="e-nome">Nome</label><input id="e-nome" name="nome" maxlength="120" required autocomplete="off"></div>
+      <div class="field full"><label for="e-tel">Telefone <span class="hint">(opcional)</span></label><input id="e-tel" name="telefone" type="tel" maxlength="40"></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Cadastrar</button></div>
+    </form>
+  </dialog>
+</main></div>
+</body>
+</html>

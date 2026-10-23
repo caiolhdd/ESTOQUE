@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${'Atendimento #' + a.id})}"></head>
+<body>
+<th:block th:replace="~{fragments :: shell}"></th:block>
+<div class="main"><main class="page">
+  <a class="back" th:href="@{/atendimentos}"><svg th:replace="~{fragments :: icon('arrow-left')}"></svg>Atendimentos</a>
+  <div class="page-head">
+    <div>
+      <h1><span th:text="${a.funcionario.name}">Técnico</span> <span style="color:var(--muted)">→</span> <span th:text="${a.cliente.name}">Cliente</span></h1>
+      <p><span th:text="${'Atendimento #' + a.id}"></span> · <span th:if="${a.aberto}" class="badge warn">Em campo</span><span th:unless="${a.aberto}" class="badge ok">Encerrado</span></p>
+    </div>
+    <div class="actions" th:if="${a.aberto}">
+      <button class="btn" type="button" data-open="dlg-retirar"><svg th:replace="~{fragments :: icon('plus')}"></svg>Retirar item</button>
+      <form method="post" th:action="@{/atendimentos/{id}/encerrar(id=${a.id})}"><button class="btn ghost" type="submit" th:disabled="${a.pendente.signum() > 0}" th:title="${a.pendente.signum() > 0} ? 'Registre devolução ou uso de todos os itens antes' : null">Encerrar</button></form>
+    </div>
+  </div>
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+
+  <section class="card" style="margin-bottom:18px">
+    <dl class="summary" style="margin:0">
+      <div><dt>Aberto em</dt><dd th:text="${#temporals.format(a.abertoEm,'dd/MM/yyyy HH:mm')}">—</dd></div>
+      <div><dt>Encerrado em</dt><dd th:text="${a.encerradoEm != null} ? ${#temporals.format(a.encerradoEm,'dd/MM/yyyy HH:mm')} : '—'">—</dd></div>
+      <div><dt>Cliente</dt><dd><span th:text="${a.cliente.name}"></span><span class="sub" th:if="${a.cliente.address}" th:text="${a.cliente.address}"></span></dd></div>
+    </dl>
+    <div class="card-body" th:if="${a.descricao}" style="border-top:1px solid var(--line)" th:text="${a.descricao}"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><div><h2>Itens</h2><p>Na volta, registre o que foi devolvido e o que ficou no cliente. Ferramentas sempre voltam.</p></div></div>
+    <div class="table-wrap"><table class="responsive">
+      <thead><tr><th>Item</th><th class="num">Retirado</th><th class="num">Devolvido</th><th class="num">Usado</th><th class="num">Com o técnico</th><th th:if="${a.aberto}">Registrar retorno</th></tr></thead>
+      <tbody>
+        <tr th:each="i:${a.itens}">
+          <td class="lead"><span class="strong" th:text="${i.produto.nome}">Item</span><span class="sub"><span th:text="${i.produto.codigo}"></span> · <span th:replace="~{fragments :: kind(${i.produto.tipoItem})}"></span></span></td>
+          <td data-label="Retirado" class="num" th:text="${@fmt.qty(i.retirado)}">0</td>
+          <td data-label="Devolvido" class="num" th:text="${@fmt.qty(i.devolvido)}">0</td>
+          <td data-label="Usado no cliente" class="num" th:text="${@fmt.qty(i.usado)}">0</td>
+          <td data-label="Com o técnico" class="num"><span th:if="${i.pendente.signum() > 0}" class="warn-text" th:text="${@fmt.qty(i.pendente) + ' ' + i.produto.unidade}">0</span><span th:unless="${i.pendente.signum() > 0}" class="badge ok">resolvido</span></td>
+          <td th:if="${a.aberto}" data-label="Retorno" class="stack">
+            <form th:if="${i.pendente.signum() > 0}" class="inline-form" method="post" th:action="@{/atendimentos/{id}/devolver(id=${a.id})}">
+              <input type="hidden" name="productId" th:value="${i.produto.id}">
+              <input name="quantidade" type="number" step="0.01" min="0.01" th:max="${i.pendente}" th:value="${i.pendente}" aria-label="Quantidade" required>
+              <input name="responsavel" placeholder="Recebido por" maxlength="120" aria-label="Recebido por">
+              <button class="btn sm" type="submit" onclick="this.form.responsavel.required=true">Devolver</button>
+              <button class="btn ghost sm" type="submit" th:if="${i.produto.tipoItem.consumable()}" th:formaction="@{/atendimentos/{id}/usar(id=${a.id})}" onclick="this.form.responsavel.required=false">Usado</button>
+            </form>
+          </td>
+        </tr>
+        <tr th:if="${a.itens.isEmpty()}"><td colspan="6" class="empty"><svg th:replace="~{fragments :: icon('box')}"></svg><div>Nenhum item retirado ainda.</div></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <dialog id="dlg-retirar" aria-labelledby="dlg-retirar-t" th:if="${a.aberto}">
+    <div class="card-head"><h2 id="dlg-retirar-t">Retirar item do estoque</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <form class="card-body form" method="post" th:action="@{/atendimentos/{id}/retirar(id=${a.id})}">
+      <div class="field full"><label for="r-item">Item</label><select id="r-item" name="productId" required><option value="">Selecione</option>
+        <optgroup th:each="k:${tiposItem}" th:label="${k.name() == 'PECA'} ? 'Peças' : (${k.name() == 'FERRAMENTA'} ? 'Ferramentas' : 'Equipamentos')">
+          <option th:each="p:${produtos}" th:if="${p.tipoItem == k}" th:value="${p.id}" th:disabled="${p.estoqueAtual.signum() <= 0}" th:text="${p.nome + ' · ' + p.codigo + ' (' + @fmt.qty(p.estoqueAtual) + ' ' + p.unidade + ' em estoque)'}"></option>
+        </optgroup></select></div>
+      <div class="field"><label for="r-qtd">Quantidade</label><input id="r-qtd" name="quantidade" type="number" step="0.01" min="0.01" value="1" required></div>
+      <div class="field"><label for="r-resp">Entregue por</label><input id="r-resp" name="responsavel" maxlength="120" required placeholder="Quem do estoque entregou"></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Registrar retirada</button></div>
+    </form>
+  </dialog>
+</main></div>
+</body>
+</html>

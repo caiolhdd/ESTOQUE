@@ -2,12 +2,12 @@ package br.com.estoque.adapter.in.web;
 
 import br.com.estoque.application.port.in.*;
 import br.com.estoque.domain.catalog.*;
-import br.com.estoque.domain.fieldservice.ServiceCall;
 import br.com.estoque.domain.inventory.*;
 import br.com.estoque.domain.people.*;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -16,69 +16,109 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
+import static org.springframework.http.HttpStatus.NOT_FOUND;
+
 /** HTTP adapter: translates web forms into application commands and domain results into view models. */
 @Controller
 public class EstoqueController {
   private final CreateProductUseCase createProduct; private final RegisterStockMovementUseCase registerMovement; private final GetDashboardUseCase dashboard; private final ManageRegistryUseCase registry; private final FieldServiceUseCase fieldService;
   public EstoqueController(CreateProductUseCase createProduct,RegisterStockMovementUseCase registerMovement,GetDashboardUseCase dashboard,ManageRegistryUseCase registry,FieldServiceUseCase fieldService){this.createProduct=createProduct;this.registerMovement=registerMovement;this.dashboard=dashboard;this.registry=registry;this.fieldService=fieldService;}
 
-  @GetMapping("/") public String index(Model model){
-    var data=dashboard.execute(); Map<Long,ProductView> products=new HashMap<>();
-    List<ProductView> productViews=data.products().stream().map(EstoqueController::view).toList(); productViews.forEach(p->products.put(p.id(),p));
-    List<MovementView> history=data.movements().stream().map(m->movementView(m,products.get(m.productId()))).toList();
-    List<CallView> calls=callViews(products);
-    List<Employee> employees=registry.employees();
-    model.addAttribute("produtos",productViews);model.addAttribute("movimentos",history.stream().limit(20).toList());model.addAttribute("todosMovimentos",history);
-    model.addAttribute("tipos",MovementType.values());model.addAttribute("tiposItem",ItemKind.values());
-    model.addAttribute("motivos",Arrays.stream(MovementReason.values()).filter(r->r!=MovementReason.LEGADO&&r!=MovementReason.TRANSFERENCIA&&!StockMovement.involvesEmployee(r)).toList());
-    model.addAttribute("funcionarios",employees.stream().map(e->employeeView(e,calls)).toList());model.addAttribute("clientes",registry.clients());
-    model.addAttribute("atendimentos",calls);model.addAttribute("emPosse",calls.stream().flatMap(c->c.itens().stream().filter(i->i.pendente().signum()>0).map(i->new HoldingView(c,i))).toList());
-    model.addAttribute("totalProdutos",data.activeProducts());model.addAttribute("alertas",data.lowStockProducts());model.addAttribute("unidades",data.unitsOnHand());model.addAttribute("entradas",data.entries());model.addAttribute("saidas",data.issues());return "index";
+  @GetMapping("/") public String home(Model model){
+    var data=dashboard.execute(); Map<Long,ProductView> products=productsById(data.products()); List<CallView> calls=callViews(products);
+    model.addAttribute("pagina","painel");
+    model.addAttribute("abertos",calls.stream().filter(CallView::aberto).toList());
+    model.addAttribute("emPosse",holdings(calls));
+    model.addAttribute("repor",products.values().stream().filter(p->p.ativo()&&p.estoqueAtual().compareTo(p.estoqueMinimo())<=0).sorted(Comparator.comparing(ProductView::nome)).toList());
+    model.addAttribute("movimentos",data.movements().stream().limit(8).map(m->movementView(m,products.get(m.productId()))).toList());
+    model.addAttribute("totalProdutos",data.activeProducts());model.addAttribute("alertas",data.lowStockProducts());model.addAttribute("entradas",data.entries());model.addAttribute("saidas",data.issues());
+    return "painel";
   }
+  @GetMapping("/atendimentos") public String calls(Model model){
+    Map<Long,ProductView> products=productsById(dashboard.execute().products());
+    model.addAttribute("pagina","atendimentos");model.addAttribute("atendimentos",callViews(products));
+    model.addAttribute("funcionarios",registry.employees().stream().filter(Employee::active).toList());model.addAttribute("clientes",registry.clients());
+    return "atendimentos";
+  }
+  @GetMapping("/atendimentos/{id}") public String call(@PathVariable Long id,Model model){
+    Map<Long,ProductView> products=productsById(dashboard.execute().products());
+    CallView call=callViews(products).stream().filter(c->c.id().equals(id)).findFirst().orElseThrow(()->new ResponseStatusException(NOT_FOUND));
+    model.addAttribute("pagina","atendimentos");model.addAttribute("a",call);model.addAttribute("tiposItem",ItemKind.values());
+    model.addAttribute("produtos",products.values().stream().filter(ProductView::ativo).sorted(Comparator.comparing(ProductView::nome)).toList());
+    return "atendimento";
+  }
+  @GetMapping("/estoque") public String stock(Model model){
+    model.addAttribute("pagina","estoque");model.addAttribute("produtos",dashboard.execute().products().stream().map(EstoqueController::view).sorted(Comparator.comparing(ProductView::nome)).toList());
+    return "estoque";
+  }
+  @GetMapping("/movimentos") public String movementsPage(Model model){
+    var data=dashboard.execute(); Map<Long,ProductView> products=productsById(data.products());
+    model.addAttribute("pagina","movimentos");model.addAttribute("movimentos",data.movements().stream().map(m->movementView(m,products.get(m.productId()))).toList());
+    model.addAttribute("produtos",products.values().stream().filter(ProductView::ativo).sorted(Comparator.comparing(ProductView::nome)).toList());
+    model.addAttribute("motivos",Arrays.stream(MovementReason.values()).filter(r->r!=MovementReason.LEGADO&&r!=MovementReason.TRANSFERENCIA&&!StockMovement.involvesEmployee(r)).toList());
+    return "movimentos";
+  }
+  @GetMapping("/funcionarios") public String employees(Model model){
+    List<CallView> calls=callViews(productsById(dashboard.execute().products()));
+    model.addAttribute("pagina","funcionarios");model.addAttribute("funcionarios",registry.employees().stream().map(e->employeeView(e,calls)).sorted(Comparator.comparing(EmployeeView::nome)).toList());
+    return "funcionarios";
+  }
+  @GetMapping("/clientes") public String clients(Model model){
+    model.addAttribute("pagina","clientes");model.addAttribute("clientes",registry.clients().stream().sorted(Comparator.comparing(Client::name)).toList());
+    return "clientes";
+  }
+
   @PostMapping("/produtos") public String createProduct(@ModelAttribute ProductForm form,RedirectAttributes flash){
-    return run(flash,"#produtos","Produto cadastrado.",()->createProduct.execute(new CreateProductUseCase.Command(form.codigo(),form.nome(),form.categoria(),form.unidade(),form.estoqueMinimo(),form.tipoItem())));
+    return run(flash,"/estoque","Item cadastrado.",()->createProduct.execute(new CreateProductUseCase.Command(form.codigo(),form.nome(),form.categoria(),form.unidade(),form.estoqueMinimo(),form.tipoItem())));
   }
   @PostMapping("/movimentos") public String registerMovement(@ModelAttribute MovementForm form,RedirectAttributes flash){
-    return run(flash,"#movimentos","Movimento registrado e saldo atualizado.",()->registerMovement.execute(new RegisterStockMovementUseCase.Command(form.productId(),form.type(),form.reason(),form.quantity(),form.responsible(),null,form.originDestination(),form.document(),form.note())));
+    return run(flash,"/movimentos","Movimento registrado e saldo atualizado.",()->registerMovement.execute(new RegisterStockMovementUseCase.Command(form.productId(),form.type(),form.reason(),form.quantity(),form.responsible(),null,form.originDestination(),form.document(),form.note())));
   }
-  @PostMapping("/funcionarios") public String createEmployee(@RequestParam String nome,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"#funcionarios","Funcionário cadastrado.",()->registry.createEmployee(nome,telefone));}
-  @PostMapping("/clientes") public String createClient(@RequestParam String nome,@RequestParam(required=false) String documento,@RequestParam(required=false) String endereco,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"#clientes","Cliente cadastrado.",()->registry.createClient(nome,documento,endereco,telefone));}
-  @PostMapping("/atendimentos") public String openCall(@RequestParam(required=false) Long funcionarioId,@RequestParam(required=false) Long clienteId,@RequestParam(required=false) String descricao,RedirectAttributes flash){return run(flash,"#atendimentos","Atendimento aberto.",()->fieldService.open(funcionarioId,clienteId,descricao));}
-  @PostMapping("/atendimentos/{id}/retirar") public String withdraw(@PathVariable Long id,@ModelAttribute ItemForm f,RedirectAttributes flash){return run(flash,"#atendimento-"+id,"Retirada registrada.",()->fieldService.withdraw(id,f.productId(),f.quantidade(),f.responsavel()));}
-  @PostMapping("/atendimentos/{id}/devolver") public String giveBack(@PathVariable Long id,@ModelAttribute ItemForm f,RedirectAttributes flash){return run(flash,"#atendimento-"+id,"Devolução registrada.",()->fieldService.giveBack(id,f.productId(),f.quantidade(),f.responsavel()));}
-  @PostMapping("/atendimentos/{id}/usar") public String use(@PathVariable Long id,@ModelAttribute ItemForm f,RedirectAttributes flash){return run(flash,"#atendimento-"+id,"Uso no cliente registrado.",()->fieldService.use(id,f.productId(),f.quantidade()));}
-  @PostMapping("/atendimentos/{id}/encerrar") public String close(@PathVariable Long id,RedirectAttributes flash){return run(flash,"#atendimentos","Atendimento encerrado.",()->fieldService.close(id));}
+  @PostMapping("/funcionarios") public String createEmployee(@RequestParam String nome,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"/funcionarios","Funcionário cadastrado.",()->registry.createEmployee(nome,telefone));}
+  @PostMapping("/clientes") public String createClient(@RequestParam String nome,@RequestParam(required=false) String documento,@RequestParam(required=false) String endereco,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"/clientes","Cliente cadastrado.",()->registry.createClient(nome,documento,endereco,telefone));}
+  @PostMapping("/atendimentos") public String openCall(@RequestParam(required=false) Long funcionarioId,@RequestParam(required=false) Long clienteId,@RequestParam(required=false) String descricao,RedirectAttributes flash){
+    try{var call=fieldService.open(funcionarioId,clienteId,descricao);flash.addFlashAttribute("sucesso","Atendimento aberto. Registre os itens que o técnico vai levar.");return "redirect:/atendimentos/"+call.id();}
+    catch(IllegalArgumentException e){flash.addFlashAttribute("erro",e.getMessage());return "redirect:/atendimentos";}
+  }
+  @PostMapping("/atendimentos/{id}/retirar") public String withdraw(@PathVariable Long id,@ModelAttribute ItemForm f,RedirectAttributes flash){return run(flash,"/atendimentos/"+id,"Retirada registrada.",()->fieldService.withdraw(id,f.productId(),f.quantidade(),f.responsavel()));}
+  @PostMapping("/atendimentos/{id}/devolver") public String giveBack(@PathVariable Long id,@ModelAttribute ItemForm f,RedirectAttributes flash){return run(flash,"/atendimentos/"+id,"Devolução registrada.",()->fieldService.giveBack(id,f.productId(),f.quantidade(),f.responsavel()));}
+  @PostMapping("/atendimentos/{id}/usar") public String use(@PathVariable Long id,@ModelAttribute ItemForm f,RedirectAttributes flash){return run(flash,"/atendimentos/"+id,"Uso no cliente registrado.",()->fieldService.use(id,f.productId(),f.quantidade()));}
+  @PostMapping("/atendimentos/{id}/encerrar") public String close(@PathVariable Long id,RedirectAttributes flash){return run(flash,"/atendimentos/"+id,"Atendimento encerrado.",()->fieldService.close(id));}
 
   @GetMapping("/api/produtos") @ResponseBody public List<ProductView> products(){return dashboard.execute().products().stream().map(EstoqueController::view).toList();}
-  @GetMapping("/api/movimentos") @ResponseBody public List<MovementView> movements(){var data=dashboard.execute();Map<Long,ProductView> byId=productsById();return data.movements().stream().limit(20).map(m->movementView(m,byId.get(m.productId()))).toList();}
-  @GetMapping("/api/atendimentos") @ResponseBody public List<CallView> calls(){return callViews(productsById());}
+  @GetMapping("/api/movimentos") @ResponseBody public List<MovementView> movements(){var data=dashboard.execute();Map<Long,ProductView> byId=productsById(data.products());return data.movements().stream().limit(20).map(m->movementView(m,byId.get(m.productId()))).toList();}
+  @GetMapping("/api/atendimentos") @ResponseBody public List<CallView> callsApi(){return callViews(productsById(dashboard.execute().products()));}
 
-  private String run(RedirectAttributes flash,String anchor,String success,Supplier<?> action){
+  private String run(RedirectAttributes flash,String target,String success,Supplier<?> action){
     try{action.get();flash.addFlashAttribute("sucesso",success);}
     catch(IllegalArgumentException|InsufficientStockException|ProductNotFoundException e){flash.addFlashAttribute("erro",e.getMessage());}
-    return "redirect:/"+anchor;
+    return "redirect:"+target;
   }
-  private Map<Long,ProductView> productsById(){return dashboard.execute().products().stream().map(EstoqueController::view).collect(Collectors.toMap(ProductView::id,Function.identity()));}
+  private static Map<Long,ProductView> productsById(List<Product> products){return products.stream().map(EstoqueController::view).collect(Collectors.toMap(ProductView::id,Function.identity()));}
   private List<CallView> callViews(Map<Long,ProductView> products){
     Map<Long,Employee> employees=registry.employees().stream().collect(Collectors.toMap(Employee::id,Function.identity()));
     Map<Long,Client> clients=registry.clients().stream().collect(Collectors.toMap(Client::id,Function.identity()));
     return fieldService.all().stream().map(c->new CallView(c.id(),employees.get(c.employeeId()),clients.get(c.clientId()),c.description(),c.openedAt(),c.closedAt(),c.isOpen(),
       c.items().stream().map(i->new CallItemView(products.get(i.productId()),i.withdrawn(),i.returned(),i.used(),i.pending())).toList())).toList();
   }
+  private static List<HoldingView> holdings(List<CallView> calls){return calls.stream().flatMap(c->c.itens().stream().filter(i->i.pendente().signum()>0).map(i->new HoldingView(c,i))).toList();}
   private static EmployeeView employeeView(Employee e,List<CallView> calls){
     List<CallView> open=calls.stream().filter(c->c.aberto()&&c.funcionario().id().equals(e.id())).toList(); // calls already newest first
-    long items=open.stream().flatMap(c->c.itens().stream()).filter(i->i.pendente().signum()>0).count();
-    return new EmployeeView(e.id(),e.name(),e.phone(),e.active(),open.isEmpty()?null:open.get(0).cliente(),items);
+    return new EmployeeView(e.id(),e.name(),e.phone(),e.active(),open.isEmpty()?null:open.get(0),holdings(calls.stream().filter(c->c.funcionario().id().equals(e.id())).toList()));
   }
   private static ProductView view(Product p){return new ProductView(p.id(),p.sku(),p.name(),p.category(),p.unit(),p.stockOnHand(),p.minimumStock(),p.active(),p.kind());}
   private static MovementView movementView(StockMovement m,ProductView p){return new MovementView(m.id(),m.type(),m.reason(),m.quantity(),m.responsible(),m.employee(),m.originDestination(),m.document(),m.note(),m.occurredAt(),p);}
   public record ProductForm(String codigo,String nome,String categoria,String unidade,BigDecimal estoqueMinimo,ItemKind tipoItem){}
   public record MovementForm(Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible,String originDestination,String document,String note){}
   public record ItemForm(Long productId,BigDecimal quantidade,String responsavel){}
-  public record ProductView(Long id,String codigo,String nome,String categoria,String unidade,BigDecimal estoqueAtual,BigDecimal estoqueMinimo,boolean ativo,ItemKind tipoItem){}
+  public record ProductView(Long id,String codigo,String nome,String categoria,String unidade,BigDecimal estoqueAtual,BigDecimal estoqueMinimo,boolean ativo,ItemKind tipoItem){
+    public boolean repor(){return estoqueAtual.compareTo(estoqueMinimo)<=0;}
+  }
   public record MovementView(Long id,MovementType tipo,MovementReason motivo,BigDecimal quantidade,String responsavel,String funcionario,String origemDestino,String documento,String observacao,LocalDateTime realizadoEm,ProductView produto){}
-  public record EmployeeView(Long id,String nome,String telefone,boolean ativo,Client atendendoAgora,long itensEmPosse){}
+  public record EmployeeView(Long id,String nome,String telefone,boolean ativo,CallView atendimentoAtual,List<HoldingView> emPosse){}
   public record CallItemView(ProductView produto,BigDecimal retirado,BigDecimal devolvido,BigDecimal usado,BigDecimal pendente){}
-  public record CallView(Long id,Employee funcionario,Client cliente,String descricao,LocalDateTime abertoEm,LocalDateTime encerradoEm,boolean aberto,List<CallItemView> itens){}
+  public record CallView(Long id,Employee funcionario,Client cliente,String descricao,LocalDateTime abertoEm,LocalDateTime encerradoEm,boolean aberto,List<CallItemView> itens){
+    public BigDecimal pendente(){return itens.stream().map(CallItemView::pendente).reduce(BigDecimal.ZERO,BigDecimal::add);}
+  }
   public record HoldingView(CallView atendimento,CallItemView item){}
 }

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Atendimentos')}"></head>
+<body>
+<th:block th:replace="~{fragments :: shell}"></th:block>
+<div class="main"><main class="page">
+  <div class="page-head">
+    <div><h1>Atendimentos</h1><p>Qual técnico foi a qual cliente e o que levou.</p></div>
+    <div class="actions"><button class="btn" type="button" data-open="dlg-novo"><svg th:replace="~{fragments :: icon('plus')}"></svg>Abrir atendimento</button></div>
+  </div>
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+
+  <div class="toolbar">
+    <div class="tabs" data-scope="#calls" role="group" aria-label="Situação">
+      <button type="button" aria-pressed="false" data-value="">Todos</button>
+      <button type="button" aria-pressed="true" data-value="aberto">Em campo</button>
+      <button type="button" aria-pressed="false" data-value="encerrado">Encerrados</button>
+    </div>
+    <label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Buscar técnico ou cliente" aria-label="Buscar atendimento" data-filter="#calls"></label>
+  </div>
+
+  <div class="calls" id="calls">
+    <a th:each="a:${atendimentos}" class="card call" th:href="@{/atendimentos/{id}(id=${a.id})}"
+       th:attr="data-state=${a.aberto} ? 'aberto' : 'encerrado',data-search=${#strings.toLowerCase(a.funcionario.name+' '+a.cliente.name+' '+(a.descricao?:''))}"
+       th:classappend="${!a.aberto} ? 'tab-hidden'">
+      <div class="call-meta"><span th:text="${'#' + a.id}">#1</span>
+        <span th:if="${a.aberto}" class="badge warn">Em campo</span><span th:unless="${a.aberto}" class="badge ok">Encerrado</span></div>
+      <div class="who"><span class="avatar" th:text="${#strings.substring(a.funcionario.name,0,1)}">J</span>
+        <div><div class="call-route"><span class="ellipsis" th:text="${a.funcionario.name}">Técnico</span></div><span class="sub ellipsis" th:text="${a.cliente.name}">Cliente</span></div></div>
+      <div class="sub" th:if="${a.descricao}" th:text="${a.descricao}"></div>
+      <div class="call-meta">
+        <span><svg th:replace="~{fragments :: icon('clock')}"></svg> <span th:text="${#temporals.format(a.abertoEm,'dd/MM/yyyy HH:mm')}"></span></span>
+        <span th:text="${a.itens.size() + (a.itens.size() == 1 ? ' item' : ' itens')}">0 itens</span>
+      </div>
+    </a>
+  </div>
+  <div th:if="${atendimentos.isEmpty()}" class="card empty"><svg th:replace="~{fragments :: icon('route')}"></svg><div>Nenhum atendimento ainda. Abra o primeiro quando um técnico sair para um cliente.</div></div>
+
+  <dialog id="dlg-novo" aria-labelledby="dlg-novo-t">
+    <div class="card-head"><h2 id="dlg-novo-t">Abrir atendimento</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <form class="card-body form" method="post" th:action="@{/atendimentos}">
+      <div class="field full"><label for="f-func">Técnico</label><select id="f-func" name="funcionarioId" required><option value="">Selecione</option><option th:each="f:${funcionarios}" th:value="${f.id}" th:text="${f.name}"></option></select></div>
+      <div class="field full"><label for="f-cli">Cliente</label><select id="f-cli" name="clienteId" required><option value="">Selecione</option><option th:each="c:${clientes}" th:value="${c.id}" th:text="${c.name}"></option></select></div>
+      <div class="field full"><label for="f-desc">Descrição <span class="hint">(opcional)</span></label><input id="f-desc" name="descricao" maxlength="500" placeholder="Ex.: manutenção preventiva, chamado 1234"></div>
+      <p class="sub field full" th:if="${funcionarios.isEmpty() or clientes.isEmpty()}">Cadastre pelo menos um <a class="strong" th:href="@{/funcionarios}">funcionário</a> e um <a class="strong" th:href="@{/clientes}">cliente</a> antes.</p>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Abrir e adicionar itens</button></div>
+    </form>
+  </dialog>
+</main></div>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Painel')}"></head>
+<body>
+<th:block th:replace="~{fragments :: shell}"></th:block>
+<div class="main"><main class="page">
+  <div class="page-head">
+    <div><h1>Painel</h1><p th:text="${#temporals.format(#temporals.createNow(),'EEEE, dd ''de'' MMMM')}">Hoje</p></div>
+    <div class="actions"><a class="btn" th:href="@{/atendimentos}"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo atendimento</a></div>
+  </div>
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+
+  <section class="stats" aria-label="Indicadores">
+    <a class="card stat" th:href="@{/atendimentos}"><div class="stat-label">Técnicos em campo<span class="stat-icon"><svg th:replace="~{fragments :: icon('route')}"></svg></span></div><div class="stat-value" th:text="${abertos.size()}">0</div><div class="stat-foot">atendimentos abertos</div></a>
+    <div class="card stat warn"><div class="stat-label">Itens com técnicos<span class="stat-icon"><svg th:replace="~{fragments :: icon('wrench')}"></svg></span></div><div class="stat-value" th:text="${emPosse.size()}">0</div><div class="stat-foot">ainda não devolvidos nem usados</div></div>
+    <a class="card stat" th:href="@{/estoque}"><div class="stat-label">Itens ativos<span class="stat-icon"><svg th:replace="~{fragments :: icon('box')}"></svg></span></div><div class="stat-value" th:text="${totalProdutos}">0</div><div class="stat-foot">peças, ferramentas e equipamentos</div></a>
+    <a class="card stat warn" th:href="@{/estoque}"><div class="stat-label">Para repor<span class="stat-icon"><svg th:replace="~{fragments :: icon('alert')}"></svg></span></div><div class="stat-value" th:text="${alertas}">0</div><div class="stat-foot">no nível mínimo ou abaixo</div></a>
+  </section>
+
+  <div class="grid grid-2">
+    <section class="card">
+      <div class="card-head"><div><h2>Com os técnicos agora</h2><p>O que saiu do estoque e ainda está em campo.</p></div></div>
+      <div class="table-wrap"><table class="responsive">
+        <thead><tr><th>Item</th><th>Técnico</th><th>Cliente</th><th class="num">Qtd.</th></tr></thead>
+        <tbody>
+          <tr th:each="h:${emPosse}">
+            <td class="lead"><span class="strong" th:text="${h.item.produto.nome}">Item</span><span class="sub"><span th:replace="~{fragments :: kind(${h.item.produto.tipoItem})}"></span></span></td>
+            <td data-label="Técnico" th:text="${h.atendimento.funcionario.name}">—</td>
+            <td data-label="Cliente"><a class="strong" th:href="@{/atendimentos/{id}(id=${h.atendimento.id})}" th:text="${h.atendimento.cliente.name}">—</a></td>
+            <td data-label="Quantidade" class="num warn-text" th:text="${@fmt.qty(h.item.pendente)+' '+h.item.produto.unidade}">0</td>
+          </tr>
+          <tr th:if="${emPosse.isEmpty()}"><td colspan="4" class="empty">Nenhum item fora do estoque. Tudo foi devolvido ou usado.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Em campo</h2><p>Atendimentos abertos.</p></div><a class="btn ghost sm" th:href="@{/atendimentos}">Ver todos</a></div>
+      <ul class="list">
+        <li th:each="a:${abertos}"><a class="row" th:href="@{/atendimentos/{id}(id=${a.id})}">
+          <span class="who"><span class="avatar" th:text="${#strings.substring(a.funcionario.name,0,1)}">J</span><span><span class="strong ellipsis" th:text="${a.funcionario.name}">Técnico</span><span class="sub ellipsis" th:text="${a.cliente.name}">Cliente</span></span></span>
+          <span class="badge warn" th:if="${a.pendente.signum() > 0}" th:text="${#lists.size(a.itens.?[pendente.signum() > 0]) + ' pendentes'}">pendentes</span>
+          <span class="badge ok" th:unless="${a.pendente.signum() > 0}">sem pendência</span>
+        </a></li>
+        <li th:if="${abertos.isEmpty()}" class="empty" style="display:block">Nenhum técnico em campo.</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:18px">
+    <section class="card">
+      <div class="card-head"><div><h2>Últimas movimentações</h2></div><a class="btn ghost sm" th:href="@{/movimentos}">Histórico</a></div>
+      <ul class="list">
+        <li th:each="x:${movimentos}">
+          <span class="who"><span><span class="strong ellipsis" th:text="${x.produto.nome}">Item</span><span class="sub" th:text="${#temporals.format(x.realizadoEm,'dd/MM HH:mm') + ' · ' + x.motivo + (x.funcionario != null ? ' · ' + x.funcionario : '')}">—</span></span></span>
+          <span class="badge" th:classappend="${x.tipo.name() == 'ENTRADA'} ? 'ok' : 'warn'" th:text="${(x.tipo.name() == 'ENTRADA' ? '+' : '−') + @fmt.qty(x.quantidade)}">0</span>
+        </li>
+        <li th:if="${movimentos.isEmpty()}" class="empty" style="display:block">Ainda não há movimentações.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>Para repor</h2><p>Saldo no mínimo ou abaixo.</p></div></div>
+      <ul class="list">
+        <li th:each="p:${repor}"><span><span class="strong" th:text="${p.nome}">Item</span><span class="sub" th:text="${p.codigo}">SKU</span></span><span class="warn-text" th:text="${@fmt.qty(p.estoqueAtual)+' / '+@fmt.qty(p.estoqueMinimo)+' '+p.unidade}">0</span></li>
+        <li th:if="${repor.isEmpty()}" class="empty" style="display:block">Todos os itens estão acima do mínimo.</li>
+      </ul>
+    </section>
+  </div>
+</main></div>
+</body>
+</html>

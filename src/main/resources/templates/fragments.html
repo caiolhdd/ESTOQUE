@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title th:text="${title + ' · Armazém'}">Armazém</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+
+<th:block th:fragment="shell">
+  <aside class="sidebar" aria-label="Navegação principal">
+    <div class="brand"><span class="brand-mark"><svg th:replace="~{fragments :: icon('box')}"></svg></span>Armazém</div>
+    <nav class="nav">
+      <a th:each="n:${ {{'painel','/','Painel','grid'},{'atendimentos','/atendimentos','Atendimentos','route'},{'estoque','/estoque','Estoque','box'},{'movimentos','/movimentos','Movimentações','arrows'},{'funcionarios','/funcionarios','Funcionários','users'},{'clientes','/clientes','Clientes','building'}} }"
+         th:href="@{${n[1]}}" th:attr="aria-current=${pagina == n[0]} ? 'page' : null"><svg th:replace="~{fragments :: icon(${n[3]})}"></svg><span th:text="${n[2]}"></span></a>
+    </nav>
+  </aside>
+  <header class="mobile-top"><span class="brand-mark"><svg th:replace="~{fragments :: icon('box')}"></svg></span>Armazém</header>
+  <nav class="tabbar" aria-label="Navegação principal">
+    <a th:each="n:${ {{'painel','/','Painel','grid'},{'atendimentos','/atendimentos','Campo','route'},{'estoque','/estoque','Estoque','box'},{'movimentos','/movimentos','Histórico','arrows'},{'funcionarios','/funcionarios','Equipe','users'},{'clientes','/clientes','Clientes','building'}} }"
+       th:href="@{${n[1]}}" th:attr="aria-current=${pagina == n[0]} ? 'page' : null"><svg th:replace="~{fragments :: icon(${n[3]})}"></svg><span th:text="${n[2]}"></span></a>
+  </nav>
+</th:block>
+
+<th:block th:fragment="flash">
+  <div th:if="${sucesso}" class="flash ok" role="status"><svg th:replace="~{fragments :: icon('check')}"></svg><span th:text="${sucesso}"></span></div>
+  <div th:if="${erro}" class="flash error" role="alert"><svg th:replace="~{fragments :: icon('alert')}"></svg><span th:text="${erro}"></span></div>
+</th:block>
+
+<span th:fragment="kind(k)" class="badge plain" th:classappend="${k.name() == 'FERRAMENTA'} ? 'info' : (${k.name() == 'EQUIPAMENTO'} ? 'brand' : '')"
+      th:text="${k.name() == 'PECA'} ? 'Peça' : (${k.name() == 'FERRAMENTA'} ? 'Ferramenta' : 'Equipamento')">Peça</span>
+
+<!-- Ícones no estilo Lucide (MIT). -->
+<svg th:fragment="icon(name)" class="i" viewBox="0 0 24 24" aria-hidden="true" th:switch="${name}">
+  <g th:case="'grid'"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></g>
+  <g th:case="'route'"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></g>
+  <g th:case="'box'"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></g>
+  <g th:case="'arrows'"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></g>
+  <g th:case="'users'"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></g>
+  <g th:case="'building'"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></g>
+  <g th:case="'plus'"><path d="M12 5v14M5 12h14"/></g>
+  <g th:case="'search'"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></g>
+  <g th:case="'check'"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></g>
+  <g th:case="'alert'"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></g>
+  <g th:case="'x'"><path d="M18 6 6 18M6 6l12 12"/></g>
+  <g th:case="'arrow-right'"><path d="M5 12h14M12 5l7 7-7 7"/></g>
+  <g th:case="'arrow-left'"><path d="M19 12H5M12 19l-7-7 7-7"/></g>
+  <g th:case="'wrench'"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></g>
+  <g th:case="'clock'"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
+</svg>
+
+</body>
+</html>

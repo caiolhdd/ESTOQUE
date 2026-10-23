@@ -27,6 +27,14 @@ Esta refatoração estrutura a base para os casos de uso definidos em [ARQUITETU
 
 ## Executar
 
-Com JDK 17+ e Maven 3.9+: `mvn spring-boot:run`, depois acesse http://localhost:8081. O banco local fica em `data/estoque.mv.db`.
+Requer JDK 17+, Maven 3.9+ e PostgreSQL. Crie o banco uma vez (`CREATE DATABASE estoque;`) e informe a conexão por variáveis de ambiente:
+
+- `DB_URL` (padrão `jdbc:postgresql://localhost:5432/estoque`)
+- `DB_USER` (padrão `postgres`)
+- `DB_PASSWORD`
+
+Depois `mvn spring-boot:run` e acesse http://localhost:8081. As tabelas são criadas pelo Flyway (`src/main/resources/db/migration`); mudanças futuras de esquema entram como novos arquivos `V2__...sql`, nunca editando os já aplicados.
+
+Páginas: Painel, Atendimentos, Estoque, Movimentações, Funcionários e Clientes. No celular, a navegação fica na barra inferior e as tabelas viram cartões.
 
 API: `GET /api/produtos`, `GET /api/movimentos` e `GET /api/atendimentos`.

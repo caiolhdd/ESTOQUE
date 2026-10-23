@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Clientes')}"></head>
+<body>
+<th:block th:replace="~{fragments :: shell}"></th:block>
+<div class="main"><main class="page">
+  <div class="page-head">
+    <div><h1>Clientes</h1><p>Empresas atendidas pelos técnicos.</p></div>
+    <div class="actions"><button class="btn" type="button" data-open="dlg-cli"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo cliente</button></div>
+  </div>
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+
+  <div class="toolbar"><label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Buscar por nome, CNPJ ou endereço" aria-label="Buscar cliente" data-filter="#clients"></label></div>
+
+  <section class="card"><div class="table-wrap"><table class="responsive">
+    <thead><tr><th>Empresa</th><th>CNPJ / CPF</th><th>Endereço</th><th>Telefone</th></tr></thead>
+    <tbody id="clients">
+      <tr th:each="c:${clientes}" th:attr="data-search=${#strings.toLowerCase(c.name+' '+(c.document?:'')+' '+(c.address?:''))}">
+        <td class="lead strong" th:text="${c.name}">Empresa</td>
+        <td data-label="CNPJ / CPF" th:text="${c.document?:'—'}">—</td>
+        <td data-label="Endereço" th:text="${c.address?:'—'}">—</td>
+        <td data-label="Telefone" th:text="${c.phone?:'—'}">—</td>
+      </tr>
+      <tr th:if="${clientes.isEmpty()}"><td colspan="4" class="empty"><svg th:replace="~{fragments :: icon('building')}"></svg><div>Nenhum cliente cadastrado.</div></td></tr>
+    </tbody>
+  </table></div></section>
+
+  <dialog id="dlg-cli" aria-labelledby="dlg-cli-t">
+    <div class="card-head"><h2 id="dlg-cli-t">Novo cliente</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <form class="card-body form" method="post" th:action="@{/clientes}">
+      <div class="field full"><label for="c-nome">Empresa</label><input id="c-nome" name="nome" maxlength="160" required></div>
+      <div class="field"><label for="c-doc">CNPJ / CPF <span class="hint">(opcional)</span></label><input id="c-doc" name="documento" maxlength="20" inputmode="numeric"></div>
+      <div class="field"><label for="c-tel">Telefone <span class="hint">(opcional)</span></label><input id="c-tel" name="telefone" type="tel" maxlength="40"></div>
+      <div class="field full"><label for="c-end">Endereço <span class="hint">(opcional)</span></label><input id="c-end" name="endereco" maxlength="250"></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Cadastrar</button></div>
+    </form>
+  </dialog>
+</main></div>
+</body>
+</html>
