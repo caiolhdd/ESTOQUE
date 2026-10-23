@@ -1,3 +1,7 @@
+// O navegador não sugere dados salvos ("Dados armazenados") por cima dos campos; quem precisa (login, senha) declara o próprio autocomplete.
+const semAuto='input:not([autocomplete]),textarea:not([autocomplete])';
+document.querySelectorAll(semAuto).forEach(c=>c.setAttribute('autocomplete','off'));
+document.addEventListener('focusin',e=>{if(e.target.matches?.(semAuto))e.target.setAttribute('autocomplete','off');},true);
 // Menu lateral: no desktop recolhe em ícones (lembrado no navegador); no celular abre como gaveta.
 const root=document.documentElement, narrow=matchMedia('(max-width:900px)');
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, load=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
