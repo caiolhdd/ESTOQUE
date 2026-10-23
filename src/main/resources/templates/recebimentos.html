@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Recebimentos')}"></head>
+<body>
+<th:block th:replace="~{fragments :: shell}"></th:block>
+<div class="main"><main class="page">
+  <div class="page-head">
+    <div><h1>Recebimentos</h1><p>Entrada de mercadoria pela NF-e: importe o XML, confira e confirme.</p></div>
+    <div class="actions"><a class="btn ghost" th:href="@{/pendencias}"><svg th:replace="~{fragments :: icon('flag')}"></svg>Pendências</a><button class="btn" type="button" data-open="dlg-xml"><svg th:replace="~{fragments :: icon('inbox')}"></svg>Importar XML</button></div>
+  </div>
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+
+  <div class="toolbar">
+    <div class="tabs" data-scope="#receipts" role="group" aria-label="Situação">
+      <button type="button" aria-pressed="true" data-value="">Todos</button>
+      <button type="button" aria-pressed="false" data-value="RASCUNHO">Em conferência</button>
+      <button type="button" aria-pressed="false" data-value="CONFIRMADO">Confirmados</button>
+    </div>
+    <label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Fornecedor, número ou chave" aria-label="Buscar recebimento" data-filter="#receipts"></label>
+  </div>
+
+  <section class="card"><div class="table-wrap"><table class="responsive">
+    <thead><tr><th>NF</th><th>Fornecedor</th><th>Emissão</th><th class="num">Itens</th><th class="num">Valor</th><th>Situação</th></tr></thead>
+    <tbody id="receipts">
+      <tr th:each="r:${recebimentos}" th:with="f=${fornecedores[r.supplierId()]}" th:attr="data-state=${r.status()},data-search=${#strings.toLowerCase(r.documentLabel()+' '+f.name+' '+r.accessKey())}">
+        <td class="lead"><a class="strong" th:href="@{/recebimentos/{id}(id=${r.id()})}" th:text="${r.documentLabel()}">NF</a><span class="sub" th:text="${r.receivedAt() != null} ? ${'Recebida em ' + #temporals.format(r.receivedAt(),'dd/MM/yyyy') + ' por ' + r.receivedBy()} : 'Aguardando conferência'"></span></td>
+        <td data-label="Fornecedor" th:text="${f.name}">—</td>
+        <td data-label="Emissão" th:text="${r.issuedAt() != null} ? ${#temporals.format(r.issuedAt(),'dd/MM/yyyy')} : '—'">—</td>
+        <td data-label="Itens" class="num" th:text="${r.lines().size()}">0</td>
+        <td data-label="Valor" class="num" th:text="${@fmt.money(r.total())}">—</td>
+        <td data-label="Situação"><span th:if="${r.status().name() == 'RASCUNHO'}" class="badge warn">Em conferência</span><span th:unless="${r.status().name() == 'RASCUNHO'}" class="badge ok">Confirmado</span></td>
+      </tr>
+      <tr th:if="${recebimentos.isEmpty()}"><td colspan="6" class="empty"><svg th:replace="~{fragments :: icon('inbox')}"></svg><div>Nenhuma NF importada ainda.</div></td></tr>
+    </tbody>
+  </table></div></section>
+
+  <dialog id="dlg-xml" aria-labelledby="dlg-xml-t">
+    <div class="card-head"><div><h2 id="dlg-xml-t">Importar NF-e</h2><p>O fornecedor é cadastrado pelo CNPJ e os itens já conhecidos são vinculados sozinhos.</p></div><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <form class="card-body form" method="post" th:action="@{/recebimentos}" enctype="multipart/form-data">
+      <div class="field full"><label for="x-file">Arquivo XML da NF-e</label><input id="x-file" name="xml" type="file" accept=".xml,application/xml,text/xml" required></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Importar</button></div>
+    </form>
+  </dialog>
+</main></div>
+</body>
+</html>

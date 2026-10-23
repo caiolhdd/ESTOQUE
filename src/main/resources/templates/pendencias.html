@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Pendências')}"></head>
+<body>
+<th:block th:replace="~{fragments :: shell}"></th:block>
+<div class="main"><main class="page">
+  <div class="page-head">
+    <div><h1>Pendências com fornecedor</h1><p>O que faltou, foi para garantia ou veio errado na NF, e o que já voltou.</p></div>
+    <div class="actions"><button class="btn" type="button" data-open="dlg-garantia"><svg th:replace="~{fragments :: icon('wrench')}"></svg>Enviar para garantia</button></div>
+  </div>
+  <th:block th:replace="~{fragments :: flash}"></th:block>
+
+  <div class="toolbar">
+    <div class="tabs" data-scope="#claims" role="group" aria-label="Situação">
+      <button type="button" aria-pressed="true" data-value="ABERTA">Abertas</button>
+      <button type="button" aria-pressed="false" data-value="RESOLVIDA">Resolvidas</button>
+      <button type="button" aria-pressed="false" data-value="CANCELADA">Canceladas</button>
+      <button type="button" aria-pressed="false" data-value="">Todas</button>
+    </div>
+    <label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Item, fornecedor, série" aria-label="Buscar pendência" data-filter="#claims"></label>
+  </div>
+
+  <div class="calls" id="claims">
+    <article th:each="c:${pendencias}" class="card call" th:with="item=${itens[c.productId()]},f=${fornecedores[c.supplierId()]}"
+             th:attr="data-state=${c.status()},data-search=${#strings.toLowerCase(item.name()+' '+f.name+' '+#strings.listJoin(c.serials(),' '))}"
+             th:classappend="${c.status().name() != 'ABERTA'} ? 'tab-hidden'">
+      <div class="call-meta"><span th:text="${'#' + c.id() + ' · ' + #temporals.format(c.openedAt(),'dd/MM/yyyy')}">#1</span>
+        <span class="badge" th:classappend="${c.type().name() == 'GARANTIA'} ? 'info' : 'warn'" th:text="${c.type().name() == 'FALTA' ? 'Não chegou' : (c.type().name() == 'GARANTIA' ? 'Garantia' : 'Erro na NF')}">Tipo</span></div>
+      <div><a class="strong" th:href="@{/estoque/{id}(id=${item.id()})}" th:text="${item.name()}">Item</a><span class="sub" th:text="${f.name}">Fornecedor</span></div>
+      <div class="call-meta"><span th:text="${'Pendente: ' + @fmt.qty(c.pending()) + ' de ' + @fmt.qty(c.quantity()) + ' ' + item.unit()}"></span><span th:text="${@fmt.money(c.unitCost())} + ' /' + ${item.unit()}"></span></div>
+      <div class="sub">
+        <div th:text="${'Registrado por ' + c.openedBy() + (c.receiptId() != null ? ' no ' + recebimentos[c.receiptId()] : ' a partir do estoque')}"></div>
+        <div th:if="${c.note()}" th:text="${c.note()}"></div>
+        <div th:unless="${c.serials().isEmpty()}" th:text="${'Unidades enviadas: ' + #strings.listJoin(c.serials(), ', ')}"></div>
+        <div th:each="a:${c.arrivals()}" th:text="${'Chegou ' + @fmt.qty(a.quantity()) + ' em ' + #temporals.format(a.at(),'dd/MM/yyyy') + (a.receiptId() != null ? ' (' + recebimentos[a.receiptId()] + ')' : '') + ' · recebido por ' + a.by() + (a.serials().isEmpty() ? '' : ' · séries ' + #strings.listJoin(a.serials(), ', '))}"></div>
+        <div th:if="${c.closingNote()}" th:text="${(c.resolution() != null and c.resolution().name() == 'CREDITO' ? 'Crédito: ' : 'Encerrada: ') + c.closingNote()}"></div>
+      </div>
+      <details class="inline" th:if="${c.status().name() == 'ABERTA'}"><summary>Encerrar sem reposição</summary>
+        <form class="inline-form" method="post" th:action="@{/pendencias/{id}/credito(id=${c.id()})}">
+          <input name="nota" maxlength="500" required placeholder="Ex.: abatido na NF 456" aria-label="Justificativa" style="flex:1;width:auto">
+          <button class="btn ghost sm" type="submit">Crédito</button>
+          <button class="btn ghost sm" type="submit" th:formaction="@{/pendencias/{id}/cancelar(id=${c.id()})}">Cancelar</button>
+        </form>
+        <p class="sub" style="margin:6px 0 0">A reposição é registrada no recebimento da NF que trouxer o item.</p>
+      </details>
+    </article>
+  </div>
+  <div th:if="${pendencias.isEmpty()}" class="card empty"><svg th:replace="~{fragments :: icon('flag')}"></svg><div>Nenhuma pendência. Elas surgem na conferência de um recebimento ou ao enviar um item para garantia.</div></div>
+
+  <dialog id="dlg-garantia" aria-labelledby="dlg-garantia-t">
+    <div class="card-head"><div><h2 id="dlg-garantia-t">Enviar para garantia</h2><p>O item sai do estoque e fica pendente até o fornecedor repor.</p></div><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <form class="card-body form" method="post" th:action="@{/pendencias/garantia}">
+      <div class="field full"><label for="g-forn">Fornecedor</label><select id="g-forn" name="fornecedorId" required><option value="">Selecione</option><option th:each="f:${fornecedores.values()}" th:value="${f.id}" th:text="${f.name}"></option></select></div>
+      <div class="field full"><label for="g-item">Item</label><select id="g-item" name="itemId" required><option value="">Selecione</option><option th:each="p:${produtos}" th:value="${p.id()}" th:text="${p.name() + ' · ' + p.sku() + ' (' + @fmt.qty(p.stockOnHand()) + ' ' + p.unit() + ')'}"></option></select></div>
+      <div class="field"><label for="g-qtd">Quantidade</label><input id="g-qtd" name="quantidade" type="number" step="0.01" min="0.01" value="1" required></div>
+      <div class="field"><label for="g-por">Enviado por</label><input id="g-por" name="enviadoPor" maxlength="120" required></div>
+      <div class="field full"><label for="g-obs">Defeito / observação</label><input id="g-obs" name="observacao" maxlength="500" placeholder="Ex.: não liga, voltou do cliente X"></div>
+      <p class="sub field full" th:if="${fornecedores.isEmpty()}">Os fornecedores são cadastrados ao importar a primeira NF-e deles.</p>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Enviar para garantia</button></div>
+    </form>
+  </dialog>
+</main></div>
+</body>
+</html>

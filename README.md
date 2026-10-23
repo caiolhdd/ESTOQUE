@@ -19,6 +19,9 @@ Aplicação web em Java 17, Spring Boot, Thymeleaf e H2. A estrutura Java usa ar
 - Saída não pode exceder o saldo; o saldo e o movimento são gravados na mesma transação.
 - Cadastro de funcionários (técnicos) e clientes; itens classificados como peça, ferramenta ou equipamento.
 - Atendimento: funcionário + cliente. Retirada baixa o estoque, devolução repõe, uso no cliente baixa só o que está com o técnico. Ferramenta não pode ser marcada como usada. O atendimento só encerra quando nada fica pendente com o funcionário.
+- Recebimento por XML da NF-e: fornecedor cadastrado pelo CNPJ, vínculo aprendido "código do fornecedor → item" com conversão de unidade, conferência com exceções (faltou, garantia, NF errada), entrada só do que chegou e custo médio atualizado. O XML original fica guardado.
+- Pendências com fornecedor: abertas na conferência ou ao enviar um item do estoque para garantia; a reposição que chega numa NF posterior é ligada à pendência. Encerramento por crédito ou cancelamento sempre com justificativa.
+- Fotos de itens, recebimentos e devoluções (JPEG, PNG ou WebP, até 10 MB, formato conferido pelo conteúdo). Arquivos na pasta `ARQUIVOS_DIR` (padrão `./arquivos`), que deve entrar no backup junto com o banco.
 - O domínio é independente de JPA; os adaptadores convertem entre objetos de persistência e objetos de domínio.
 
 ## Limites atuais

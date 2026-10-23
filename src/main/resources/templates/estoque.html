@@ -24,7 +24,7 @@
     <thead><tr><th>Item</th><th>Tipo</th><th>Categoria</th><th class="num">Saldo</th><th class="num">Mínimo</th><th>Situação</th></tr></thead>
     <tbody id="items">
       <tr th:each="p:${produtos}" th:attr="data-state=${p.tipoItem},data-search=${#strings.toLowerCase(p.codigo+' '+p.nome+' '+(p.categoria?:''))}">
-        <td class="lead"><span class="strong" th:text="${p.nome}">Item</span><span class="sub" th:text="${p.codigo}">SKU</span></td>
+        <td class="lead"><a class="who" th:href="@{/estoque/{id}(id=${p.id})}"><img th:if="${fotosPrincipais[p.id] != null}" class="thumb" th:src="@{/fotos/{f}(f=${fotosPrincipais[p.id]})}" alt="" loading="lazy"><span th:unless="${fotosPrincipais[p.id] != null}" class="thumb empty-thumb"><svg th:replace="~{fragments :: icon('camera')}"></svg></span><span><span class="strong" th:text="${p.nome}">Item</span><span class="sub" th:text="${p.codigo}">SKU</span></span></a></td>
         <td data-label="Tipo"><span th:replace="~{fragments :: kind(${p.tipoItem})}"></span></td>
         <td data-label="Categoria" th:text="${p.categoria?:'—'}">—</td>
         <td data-label="Saldo" class="num strong" th:classappend="${p.repor()} ? 'warn-text'" th:text="${@fmt.qty(p.estoqueAtual)+' '+p.unidade}">0</td>

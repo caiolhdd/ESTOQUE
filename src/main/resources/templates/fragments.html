@@ -15,13 +15,13 @@
   <aside class="sidebar" aria-label="Navegação principal">
     <div class="brand"><span class="brand-mark"><svg th:replace="~{fragments :: icon('box')}"></svg></span>Armazém</div>
     <nav class="nav">
-      <a th:each="n:${ {{'painel','/','Painel','grid'},{'atendimentos','/atendimentos','Atendimentos','route'},{'estoque','/estoque','Estoque','box'},{'movimentos','/movimentos','Movimentações','arrows'},{'funcionarios','/funcionarios','Funcionários','users'},{'clientes','/clientes','Clientes','building'}} }"
+      <a th:each="n:${ {{'painel','/','Painel','grid'},{'atendimentos','/atendimentos','Atendimentos','route'},{'estoque','/estoque','Estoque','box'},{'recebimentos','/recebimentos','Recebimentos','inbox'},{'pendencias','/pendencias','Pendências','flag'},{'movimentos','/movimentos','Movimentações','arrows'},{'funcionarios','/funcionarios','Funcionários','users'},{'clientes','/clientes','Clientes','building'}} }"
          th:href="@{${n[1]}}" th:attr="aria-current=${pagina == n[0]} ? 'page' : null"><svg th:replace="~{fragments :: icon(${n[3]})}"></svg><span th:text="${n[2]}"></span></a>
     </nav>
   </aside>
   <header class="mobile-top"><span class="brand-mark"><svg th:replace="~{fragments :: icon('box')}"></svg></span>Armazém</header>
   <nav class="tabbar" aria-label="Navegação principal">
-    <a th:each="n:${ {{'painel','/','Painel','grid'},{'atendimentos','/atendimentos','Campo','route'},{'estoque','/estoque','Estoque','box'},{'movimentos','/movimentos','Histórico','arrows'},{'funcionarios','/funcionarios','Equipe','users'},{'clientes','/clientes','Clientes','building'}} }"
+    <a th:each="n:${ {{'painel','/','Painel','grid'},{'atendimentos','/atendimentos','Campo','route'},{'estoque','/estoque','Estoque','box'},{'recebimentos','/recebimentos','Receber','inbox'},{'pendencias','/pendencias','Pendências','flag'},{'movimentos','/movimentos','Histórico','arrows'},{'funcionarios','/funcionarios','Equipe','users'},{'clientes','/clientes','Clientes','building'}} }"
        th:href="@{${n[1]}}" th:attr="aria-current=${pagina == n[0]} ? 'page' : null"><svg th:replace="~{fragments :: icon(${n[3]})}"></svg><span th:text="${n[2]}"></span></a>
   </nav>
 </th:block>
@@ -33,6 +33,32 @@
 
 <span th:fragment="kind(k)" class="badge plain" th:classappend="${k.name() == 'FERRAMENTA'} ? 'info' : (${k.name() == 'EQUIPAMENTO'} ? 'brand' : '')"
       th:text="${k.name() == 'PECA'} ? 'Peça' : (${k.name() == 'FERRAMENTA'} ? 'Ferramenta' : 'Equipamento')">Peça</span>
+
+<!-- Galeria de fotos de um dono (item, recebimento, devolução) com envio pelo celular (abre a câmera). -->
+<section th:fragment="photos(fotos, donoTipo, donoId, voltar, titulo)" class="card">
+  <div class="card-head"><div><h2 th:text="${titulo}">Fotos</h2><p th:text="${fotos.isEmpty()} ? 'Nenhuma foto ainda.' : ${fotos.size() + (fotos.size() == 1 ? ' foto' : ' fotos')}"></p></div>
+    <button class="btn ghost sm" type="button" th:attr="data-open=${'dlg-foto-' + donoTipo + '-' + donoId}"><svg th:replace="~{fragments :: icon('camera')}"></svg>Adicionar</button></div>
+  <div class="gallery" th:unless="${fotos.isEmpty()}">
+    <figure th:each="f:${fotos}" class="photo">
+      <a th:href="@{/fotos/{id}(id=${f.id})}" target="_blank" rel="noopener"><img th:src="@{/fotos/{id}(id=${f.id})}" th:alt="${f.caption != null} ? ${f.caption} : 'Foto'" loading="lazy"></a>
+      <figcaption><span class="badge brand" th:if="${f.primary}">Principal</span><span class="sub" th:text="${(f.caption != null ? f.caption + ' · ' : '') + f.uploadedBy + ' · ' + #temporals.format(f.uploadedAt,'dd/MM/yy HH:mm')}"></span>
+        <span class="photo-actions">
+          <form th:unless="${f.primary}" method="post" th:action="@{/fotos/{id}/principal(id=${f.id})}"><input type="hidden" name="voltar" th:value="${voltar}"><button class="btn ghost sm" type="submit">Tornar principal</button></form>
+          <form method="post" th:action="@{/fotos/{id}/excluir(id=${f.id})}" onsubmit="return confirm('Excluir esta foto?')"><input type="hidden" name="voltar" th:value="${voltar}"><button class="btn ghost sm" type="submit">Excluir</button></form>
+        </span></figcaption>
+    </figure>
+  </div>
+  <dialog th:id="${'dlg-foto-' + donoTipo + '-' + donoId}">
+    <div class="card-head"><h2>Adicionar foto</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <form class="card-body form" method="post" th:action="@{/fotos}" enctype="multipart/form-data">
+      <input type="hidden" name="donoTipo" th:value="${donoTipo}"><input type="hidden" name="donoId" th:value="${donoId}"><input type="hidden" name="voltar" th:value="${voltar}">
+      <div class="field full"><label>Foto <span class="hint">(JPEG, PNG ou WebP, até 10 MB)</span></label><input name="arquivo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required></div>
+      <div class="field"><label>Legenda <span class="hint">(opcional)</span></label><input name="legenda" maxlength="250"></div>
+      <div class="field"><label>Enviada por</label><input name="enviadoPor" maxlength="120" required></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Enviar</button></div>
+    </form>
+  </dialog>
+</section>
 
 <!-- Ícones no estilo Lucide (MIT). -->
 <svg th:fragment="icon(name)" class="i" viewBox="0 0 24 24" aria-hidden="true" th:switch="${name}">
@@ -50,6 +76,10 @@
   <g th:case="'arrow-right'"><path d="M5 12h14M12 5l7 7-7 7"/></g>
   <g th:case="'arrow-left'"><path d="M19 12H5M12 19l-7-7 7-7"/></g>
   <g th:case="'wrench'"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></g>
+  <g th:case="'inbox'"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></g>
+  <g th:case="'flag'"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></g>
+  <g th:case="'camera'"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></g>
+  <g th:case="'file'"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></g>
   <g th:case="'clock'"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></g>
 </svg>
 

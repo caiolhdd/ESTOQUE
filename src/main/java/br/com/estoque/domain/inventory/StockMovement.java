@@ -17,7 +17,7 @@ public final class StockMovement {
     if(quantity==null||quantity.signum()<=0) throw new IllegalArgumentException("A quantidade deve ser maior que zero.");
     if(responsible==null||responsible.isBlank()) throw new IllegalArgumentException("Informe o responsável.");
     if(reason==MovementReason.TRANSFERENCIA) throw new IllegalArgumentException("Transferência deve ser registrada pelo caso de uso próprio para manter origem, trânsito e destino atômicos.");
-    if((reason==MovementReason.COMPRA||reason==MovementReason.DEVOLUCAO)&&type!=MovementType.ENTRADA) throw new IllegalArgumentException("Este motivo exige uma entrada.");
+    if((reason==MovementReason.COMPRA||reason==MovementReason.DEVOLUCAO||reason==MovementReason.REPOSICAO_FORNECEDOR)&&type!=MovementType.ENTRADA) throw new IllegalArgumentException("Este motivo exige uma entrada.");
     if((reason==MovementReason.VENDA||reason==MovementReason.DEVOLUCAO_FORNECEDOR||reason==MovementReason.PERDA)&&type!=MovementType.SAIDA) throw new IllegalArgumentException("Este motivo exige uma saída.");
     if(reason==MovementReason.RETIRADA_FUNCIONARIO&&type!=MovementType.SAIDA) throw new IllegalArgumentException("Retirada por funcionário exige uma saída.");
     if(reason==MovementReason.DEVOLUCAO_FUNCIONARIO&&type!=MovementType.ENTRADA) throw new IllegalArgumentException("Devolução de funcionário exige uma entrada.");

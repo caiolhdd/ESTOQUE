@@ -1,27 +1,39 @@
 package br.com.estoque.application.service;
-import br.com.estoque.application.port.in.*; import br.com.estoque.application.port.out.*; import br.com.estoque.domain.catalog.*; import br.com.estoque.domain.fieldservice.ServiceCall; import br.com.estoque.domain.inventory.*; import br.com.estoque.domain.people.*; import java.math.BigDecimal; import java.util.List;
-/** Retirada e devolução movimentam o estoque; uso no cliente só baixa o que está com o funcionário. */
-public final class FieldServiceService implements FieldServiceUseCase {
-  private final ServiceCallRepositoryPort calls; private final EmployeeRepositoryPort employees; private final ClientRepositoryPort clients; private final ProductRepositoryPort products; private final RegisterStockMovementUseCase movements; private final TransactionBoundary transactions;
-  public FieldServiceService(ServiceCallRepositoryPort calls,EmployeeRepositoryPort employees,ClientRepositoryPort clients,ProductRepositoryPort products,RegisterStockMovementUseCase movements,TransactionBoundary transactions){this.calls=calls;this.employees=employees;this.clients=clients;this.products=products;this.movements=movements;this.transactions=transactions;}
-  @Override public ServiceCall open(Long employeeId,Long clientId,String description){return transactions.required(()->{
-    if(employeeId==null||clientId==null)throw new IllegalArgumentException("Selecione funcionário e cliente.");
-    if(!employee(employeeId).active())throw new IllegalArgumentException("Funcionário inativo."); client(clientId);
-    return calls.save(ServiceCall.open(employeeId,clientId,description));
+import br.com.estoque.application.inventory.StockLedger; import br.com.estoque.application.port.in.*; import br.com.estoque.application.port.out.*; import br.com.estoque.domain.catalog.*; import br.com.estoque.domain.fieldservice.ServiceCall; import br.com.estoque.domain.inventory.*; import br.com.estoque.domain.people.*; import java.math.BigDecimal; import java.util.List;
+/** Retirada e devolução movimentam o estoque pelo StockLedger; uso no cliente só baixa o que está com o funcionário. */
+public final class FieldServiceService implements FieldServiceUseCase, DispatchTechnicianUseCase {
+  private final ServiceCallRepositoryPort calls; private final EmployeeRepositoryPort employees; private final ClientRepositoryPort clients; private final ProductRepositoryPort products; private final StockLedger ledger; private final TransactionBoundary transactions;
+  public FieldServiceService(ServiceCallRepositoryPort calls,EmployeeRepositoryPort employees,ClientRepositoryPort clients,ProductRepositoryPort products,StockLedger ledger,TransactionBoundary transactions){this.calls=calls;this.employees=employees;this.clients=clients;this.products=products;this.ledger=ledger;this.transactions=transactions;}
+
+  @Override public ServiceCall open(Long employeeId,Long clientId,String description){return transactions.required(()->openCall(employeeId,clientId,description));}
+  @Override public ServiceCall dispatch(DispatchTechnicianUseCase.Command c){return transactions.required(()->{
+    if(c==null)throw new IllegalArgumentException("Dados do atendimento são obrigatórios.");
+    ServiceCall call=openCall(c.employeeId(),c.clientId(),c.description());
+    for(Item i:c.items()==null?List.<Item>of():c.items()) call=withdrawInto(call,i.productId(),i.quantity(),c.responsible());
+    return calls.save(call);
   });}
-  @Override public ServiceCall withdraw(Long callId,Long productId,BigDecimal quantity,String responsible){return transactions.required(()->{
-    ServiceCall call=call(callId).withdraw(productId,quantity); stock(call,productId,MovementType.SAIDA,MovementReason.RETIRADA_FUNCIONARIO,quantity,responsible); return calls.save(call);
-  });}
+  @Override public ServiceCall withdraw(Long callId,Long productId,BigDecimal quantity,String responsible){return transactions.required(()->calls.save(withdrawInto(call(callId),productId,quantity,responsible)));}
   @Override public ServiceCall giveBack(Long callId,Long productId,BigDecimal quantity,String responsible){return transactions.required(()->{
-    ServiceCall call=call(callId).giveBack(productId,quantity); stock(call,productId,MovementType.ENTRADA,MovementReason.DEVOLUCAO_FUNCIONARIO,quantity,responsible); return calls.save(call);
+    ServiceCall call=call(callId).giveBack(productId,quantity); post(call,productId,MovementType.ENTRADA,MovementReason.DEVOLUCAO_FUNCIONARIO,quantity,responsible); return calls.save(call);
   });}
   @Override public ServiceCall use(Long callId,Long productId,BigDecimal quantity){return transactions.required(()->{
     Product p=products.findById(productId).orElseThrow(()->new ProductNotFoundException(productId)); return calls.save(call(callId).use(productId,p.kind(),quantity));
   });}
   @Override public ServiceCall close(Long callId){return transactions.required(()->calls.save(call(callId).close()));}
   @Override public List<ServiceCall> all(){return calls.findAll();}
-  private void stock(ServiceCall call,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible){
-    movements.execute(new RegisterStockMovementUseCase.Command(productId,type,reason,quantity,responsible,employee(call.employeeId()).name(),client(call.clientId()).name(),"Atendimento #"+call.id(),null));
+
+  private ServiceCall openCall(Long employeeId,Long clientId,String description){
+    if(employeeId==null||clientId==null)throw new IllegalArgumentException("Selecione funcionário e cliente.");
+    if(!employee(employeeId).active())throw new IllegalArgumentException("Funcionário inativo."); client(clientId);
+    return calls.save(ServiceCall.open(employeeId,clientId,description));
+  }
+  private ServiceCall withdrawInto(ServiceCall call,Long productId,BigDecimal quantity,String responsible){
+    if(productId==null)throw new IllegalArgumentException("Selecione o item.");
+    // shortcut: itens com número de série ainda saem por quantidade; exigir as unidades quando o cadastro de séries existir.
+    ServiceCall next=call.withdraw(productId,quantity); post(next,productId,MovementType.SAIDA,MovementReason.RETIRADA_FUNCIONARIO,quantity,responsible); return next;
+  }
+  private void post(ServiceCall call,Long productId,MovementType type,MovementReason reason,BigDecimal quantity,String responsible){
+    ledger.post(new StockLedger.Entry(productId,type,reason,quantity,null,responsible,employee(call.employeeId()).name(),client(call.clientId()).name(),"Atendimento #"+call.id(),null));
   }
   private ServiceCall call(Long id){return calls.findById(id).orElseThrow(()->new IllegalArgumentException("Atendimento "+id+" não encontrado."));}
   private Employee employee(Long id){return employees.findById(id).orElseThrow(()->new IllegalArgumentException("Funcionário "+id+" não encontrado."));}

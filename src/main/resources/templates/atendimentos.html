@@ -6,7 +6,7 @@
 <div class="main"><main class="page">
   <div class="page-head">
     <div><h1>Atendimentos</h1><p>Qual técnico foi a qual cliente e o que levou.</p></div>
-    <div class="actions"><button class="btn" type="button" data-open="dlg-novo"><svg th:replace="~{fragments :: icon('plus')}"></svg>Abrir atendimento</button></div>
+    <div class="actions"><button class="btn" type="button" data-open="dlg-novo"><svg th:replace="~{fragments :: icon('plus')}"></svg>Registrar saída</button></div>
   </div>
   <th:block th:replace="~{fragments :: flash}"></th:block>
 
@@ -37,14 +37,29 @@
   <div th:if="${atendimentos.isEmpty()}" class="card empty"><svg th:replace="~{fragments :: icon('route')}"></svg><div>Nenhum atendimento ainda. Abra o primeiro quando um técnico sair para um cliente.</div></div>
 
   <dialog id="dlg-novo" aria-labelledby="dlg-novo-t">
-    <div class="card-head"><h2 id="dlg-novo-t">Abrir atendimento</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <div class="card-head"><div><h2 id="dlg-novo-t">Saída para atendimento</h2><p>Quem saiu, para qual cliente e o que levou.</p></div><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
     <form class="card-body form" method="post" th:action="@{/atendimentos}">
-      <div class="field full"><label for="f-func">Técnico</label><select id="f-func" name="funcionarioId" required><option value="">Selecione</option><option th:each="f:${funcionarios}" th:value="${f.id}" th:text="${f.name}"></option></select></div>
-      <div class="field full"><label for="f-cli">Cliente</label><select id="f-cli" name="clienteId" required><option value="">Selecione</option><option th:each="c:${clientes}" th:value="${c.id}" th:text="${c.name}"></option></select></div>
+      <div class="field"><label for="f-func">Técnico</label><select id="f-func" name="funcionarioId" required><option value="">Selecione</option><option th:each="f:${funcionarios}" th:value="${f.id}" th:text="${f.name}"></option></select></div>
+      <div class="field"><label for="f-cli">Cliente</label><select id="f-cli" name="clienteId" required><option value="">Selecione</option><option th:each="c:${clientes}" th:value="${c.id}" th:text="${c.name}"></option></select></div>
       <div class="field full"><label for="f-desc">Descrição <span class="hint">(opcional)</span></label><input id="f-desc" name="descricao" maxlength="500" placeholder="Ex.: manutenção preventiva, chamado 1234"></div>
+      <fieldset class="field full items-fieldset"><legend>Ferramentas e peças levadas</legend>
+        <div id="dispatch-rows" class="item-rows"></div>
+        <button class="btn ghost sm" type="button" data-add-row="#dispatch-row" data-target="#dispatch-rows"><svg th:replace="~{fragments :: icon('plus')}"></svg>Adicionar item</button>
+      </fieldset>
+      <div class="field full"><label for="f-resp">Entregue por</label><input id="f-resp" name="responsavel" maxlength="120" required placeholder="Quem do estoque entregou"></div>
       <p class="sub field full" th:if="${funcionarios.isEmpty() or clientes.isEmpty()}">Cadastre pelo menos um <a class="strong" th:href="@{/funcionarios}">funcionário</a> e um <a class="strong" th:href="@{/clientes}">cliente</a> antes.</p>
-      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Abrir e adicionar itens</button></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Registrar saída</button></div>
     </form>
+    <template id="dispatch-row">
+      <div class="item-row">
+        <select name="itemId" aria-label="Item" required><option value="">Selecione o item</option>
+          <optgroup th:each="k:${tiposItem}" th:label="${k.name() == 'PECA'} ? 'Peças' : (${k.name() == 'FERRAMENTA'} ? 'Ferramentas' : 'Equipamentos')">
+            <option th:each="p:${produtos}" th:if="${p.tipoItem == k}" th:value="${p.id}" th:disabled="${p.estoqueAtual.signum() <= 0}" th:text="${p.nome + ' · ' + p.codigo + ' (' + @fmt.qty(p.estoqueAtual) + ' ' + p.unidade + ')'}"></option>
+          </optgroup></select>
+        <input name="quantidade" type="number" step="0.01" min="0.01" value="1" required aria-label="Quantidade">
+        <button class="icon-btn" type="button" data-remove-row aria-label="Remover item"><svg th:replace="~{fragments :: icon('x')}"></svg></button>
+      </div>
+    </template>
   </dialog>
 </main></div>
 </body>

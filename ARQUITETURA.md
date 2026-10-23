@@ -144,3 +144,83 @@ Adicionar depósitos não deve criar `warehouseId` como campo improvisado no con
 5. **Integrações e análise**: contratos idempotentes de compras/vendas, outbox, ABC, giro, estoque parado, cobertura e margem.
 
 O protótipo atual não cobre esses requisitos ainda. Antes de acrescentar telas ao painel existente, a primeira etapa deve substituir o saldo no produto por posição por depósito e movimento imutável, com migração preservando os dados locais. Autenticação, regras fiscais/contábeis específicas e integração real dependem de configuração da empresa e dos sistemas conectados.
+
+## Recebimento por NF-e, custo, série e fotos (modelo implementado no domínio)
+
+Decisões: XML da NF-e como entrada, fornecedor cadastrado por CNPJ (aceita o CNPJ alfanumérico), conversão de unidade do fornecedor, custo médio móvel, número de série por unidade para itens marcados e fotos em pasta do servidor (banco guarda só os metadados).
+
+```mermaid
+classDiagram
+  class Supplier { Cnpj cnpj; name }
+  class SupplierItem { supplierCode; productId; supplierUnit; factor; toStockQuantity(); toStockUnitCost() }
+  class InvoiceData { accessKey; number; series; issuerCnpj; lines }
+  class GoodsReceipt { status RASCUNHO|CONFIRMADO; fromInvoice(); map(); serials(); confirm(); learnedLinks() }
+  class Line { supplierCode; supplierQuantity; supplierUnitCost; productId; factor; serials }
+  class Product { stockOnHand; averageCost; serialized; receive(qty, cost); stockValue() }
+  class SerialUnit { serialNumber; status EM_ESTOQUE|COM_TECNICO|NO_CLIENTE|BAIXADO; checkOut(); giveBack(); install() }
+  class Photo { owner ITEM|RECEBIMENTO|DEVOLUCAO; storageKey; ImageType; sizeBytes; sha256; primary }
+  Supplier "1" --> "*" SupplierItem
+  InvoiceData ..> GoodsReceipt : fromInvoice
+  GoodsReceipt "1" *-- "*" Line
+  Line --> Product
+  SupplierItem --> Product
+  GoodsReceipt ..> SerialUnit : confirmar cria unidades
+  SerialUnit --> Product
+  Photo ..> Product
+  Photo ..> GoodsReceipt
+```
+
+Fluxo do recebimento:
+
+1. O XML é validado e lido (`InvoiceData`); o emitente vira/encontra o `Supplier` pelo CNPJ. O XML original fica guardado (`xmlStorageKey`).
+2. `GoodsReceipt.fromInvoice` cria o rascunho e vincula as linhas cujo código do fornecedor já é conhecido (`SupplierItem`).
+3. Linhas novas são vinculadas a um item com fator de conversão (`map`); itens com série recebem os números (`serials`).
+4. `confirm` valida tudo e, numa transação: entrada no estoque por linha com custo (`Product.receive(qty, custo)` recalcula o custo médio), um `StockMovement` COMPRA com documento "NF n/série", uma `SerialUnit` por número de série e grava os vínculos aprendidos.
+5. A mesma NF não entra duas vezes: chave de acesso única.
+
+### Exceções na conferência e pendências com o fornecedor
+
+Cada linha da NF pode ter exceções (`GoodsReceipt.Issue`): **FALTA** (não chegou), **GARANTIA** (chegou com defeito e voltou; informa os números de série das unidades devolvidas) e **ERRO_NF** (a contagem da NF estava errada). Só o recebido entra no estoque: `recebido = quantidade da NF − exceções`. Ao confirmar, cada exceção vira uma `SupplierClaim` (pendência) com quantidade e custo já na unidade do estoque e quem registrou.
+
+Quando a reposição chega numa NF posterior, a linha é marcada com `fulfills(linha, pendência)` e a pendência recebe a chegada (`SupplierClaim.receive`), que guarda o recebimento, a quantidade, as novas séries e quem recebeu. A pendência fecha sozinha quando tudo chega, ou é encerrada com crédito/abatimento ou cancelada, sempre com justificativa. Assim fica registrado o que saiu para garantia, quem enviou e o que voltou no lugar.
+
+`SerialUnit` ganhou o estado `EM_GARANTIA` (`sendToWarranty`, `backFromWarranty`, `receivedDefective`) e a correção do número (`correctSerial`). Itens de qualquer tipo, inclusive peças, podem ser controlados por série (`Product.withSerialControl`).
+
+## Dependências e interfaces
+
+```mermaid
+flowchart LR
+  subgraph adapter.in [Adaptadores de entrada]
+    WEB[Controllers / Thymeleaf]
+  end
+  subgraph application [Aplicação]
+    IN[[Portas de entrada<br/>DispatchTechnicianUseCase, FieldServiceUseCase,<br/>RegisterStockMovementUseCase, ...]]
+    SVC[Serviços]
+    LEDGER[[StockLedger]]
+    OUT[[Portas de saída<br/>*RepositoryPort, TransactionBoundary]]
+  end
+  subgraph domain [Domínio]
+    D[Product, ServiceCall, GoodsReceipt,<br/>SupplierClaim, SerialUnit, Photo]
+  end
+  subgraph adapter.out [Adaptadores de saída]
+    JPA[JPA / PostgreSQL]
+  end
+  WEB --> IN
+  SVC -. implementa .-> IN
+  SVC --> LEDGER
+  SVC --> OUT
+  SVC --> D
+  LEDGER --> OUT
+  JPA -. implementa .-> OUT
+  JPA --> D
+```
+
+Regras (verificadas por `ArchitectureTest`):
+
+- **Domínio** não importa Spring, JPA, aplicação nem adaptadores. Regras de negócio ficam nos agregados e são testáveis sem banco.
+- **Aplicação** depende só de interfaces: portas de saída para persistência e transação, e `StockLedger` para mexer no saldo. Somente `ApplicationConfiguration` (raiz de composição) conhece as implementações e o Spring.
+- **Casos de uso não chamam casos de uso.** O que vários fluxos compartilham vira uma abstração da aplicação. Por exemplo, manual, atendimento e recebimento escrevem no estoque pelo `StockLedger`, a única porta de escrita no saldo.
+- **Portas de entrada pequenas (segregação de interfaces).** Quem só despacha técnicos depende de `DispatchTechnicianUseCase`, não do serviço inteiro. Uma implementação pode atender várias portas.
+- **Adaptadores** traduzem entre o mundo externo e o domínio: entidades JPA nunca saem do pacote de persistência, e o controller monta modelos de tela próprios.
+
+Portas do recebimento, todas com implementação: `InvoiceReaderPort` (leitura do XML com DTD e entidades externas proibidas), `FileStoragePort` (pasta do servidor, chaves geradas pelo sistema e bloqueio de caminhos fora da pasta), `SupplierRepositoryPort`, `SupplierItemRepositoryPort`, `GoodsReceiptRepositoryPort`, `SupplierClaimRepositoryPort` e `PhotoRepositoryPort`. Ainda sem implementação: `SerialUnitRepositoryPort`, que entra junto com o fluxo de número de série.
