@@ -48,6 +48,7 @@ public class EstoqueController {
     CallView call=callViews(products).stream().filter(c->c.id().equals(id)).findFirst().orElseThrow(()->new ResponseStatusException(NOT_FOUND));
     model.addAttribute("pagina","atendimentos");model.addAttribute("a",call);model.addAttribute("tiposItem",ItemKind.values());
     model.addAttribute("fotos",photos.of(new Photo.Owner(Photo.OwnerType.DEVOLUCAO,id)));
+    model.addAttribute("funcionarios",registry.employees().stream().filter(Employee::active).sorted(Comparator.comparing(Employee::name)).toList());
     model.addAttribute("produtos",products.values().stream().filter(ProductView::ativo).sorted(Comparator.comparing(ProductView::nome)).toList());
     return "atendimento";
   }
@@ -97,11 +98,11 @@ public class EstoqueController {
   @PostMapping("/funcionarios") public String createEmployee(@RequestParam String nome,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"/funcionarios","Funcionário cadastrado.",()->registry.createEmployee(nome,telefone));}
   @PostMapping("/clientes") public String createClient(@RequestParam String nome,@RequestParam(required=false) String documento,@RequestParam(required=false) String endereco,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"/clientes","Cliente cadastrado.",()->registry.createClient(nome,documento,endereco,telefone));}
   /** Linhas do formulário chegam como listas paralelas (itemId[i], quantidade[i]); linhas sem item são ignoradas. */
-  @PostMapping("/atendimentos") public String openCall(@RequestParam(required=false) Long funcionarioId,@RequestParam(required=false) Long clienteId,@RequestParam(required=false) String descricao,
+  @PostMapping("/atendimentos") public String openCall(@RequestParam(name="funcionarioId",required=false) List<Long> funcionarioIds,@RequestParam(required=false) Long clienteId,@RequestParam(required=false) String descricao,
                                                        @RequestParam(required=false) String responsavel,@RequestParam(name="itemId",required=false) List<Long> itemIds,@RequestParam(name="quantidade",required=false) List<BigDecimal> quantities,RedirectAttributes flash){
     List<DispatchTechnicianUseCase.Item> items=new ArrayList<>();
     for(int i=0;itemIds!=null&&i<itemIds.size();i++) if(itemIds.get(i)!=null) items.add(new DispatchTechnicianUseCase.Item(itemIds.get(i),quantities!=null&&i<quantities.size()?quantities.get(i):null));
-    try{var call=dispatch.dispatch(new DispatchTechnicianUseCase.Command(funcionarioId,clienteId,descricao,responsavel,items));
+    try{var call=dispatch.dispatch(new DispatchTechnicianUseCase.Command(funcionarioIds==null?List.of():funcionarioIds.stream().filter(Objects::nonNull).toList(),clienteId,descricao,responsavel,items));
       flash.addFlashAttribute("sucesso",items.isEmpty()?"Atendimento aberto.":"Saída registrada: "+items.size()+(items.size()==1?" item":" itens")+" com o técnico.");return "redirect:/atendimentos/"+call.id();}
     catch(IllegalArgumentException|InsufficientStockException|ProductNotFoundException e){flash.addFlashAttribute("erro",e.getMessage());return "redirect:/atendimentos";}
   }
@@ -128,13 +129,13 @@ public class EstoqueController {
   private List<CallView> callViews(Map<Long,ProductView> products){
     Map<Long,Employee> employees=registry.employees().stream().collect(Collectors.toMap(Employee::id,Function.identity()));
     Map<Long,Client> clients=registry.clients().stream().collect(Collectors.toMap(Client::id,Function.identity()));
-    return fieldService.all().stream().map(c->new CallView(c.id(),employees.get(c.employeeId()),clients.get(c.clientId()),c.description(),c.openedAt(),c.closedAt(),c.isOpen(),
+    return fieldService.all().stream().map(c->new CallView(c.id(),employees.get(c.employeeId()),c.employeeIds().stream().map(employees::get).filter(Objects::nonNull).toList(),clients.get(c.clientId()),c.description(),c.openedAt(),c.closedAt(),c.isOpen(),
       c.items().stream().map(i->new CallItemView(products.get(i.productId()),i.withdrawn(),i.returned(),i.used(),i.pending())).toList())).toList();
   }
   private static List<HoldingView> holdings(List<CallView> calls){return calls.stream().flatMap(c->c.itens().stream().filter(i->i.pendente().signum()>0).map(i->new HoldingView(c,i))).toList();}
   private static EmployeeView employeeView(Employee e,List<CallView> calls){
-    List<CallView> open=calls.stream().filter(c->c.aberto()&&c.funcionario().id().equals(e.id())).toList(); // calls already newest first
-    return new EmployeeView(e.id(),e.name(),e.phone(),e.active(),open.isEmpty()?null:open.get(0),holdings(calls.stream().filter(c->c.funcionario().id().equals(e.id())).toList()));
+    List<CallView> open=calls.stream().filter(c->c.aberto()&&c.temTecnico(e.id())).toList(); // calls already newest first
+    return new EmployeeView(e.id(),e.name(),e.phone(),e.active(),open.isEmpty()?null:open.get(0),holdings(calls.stream().filter(c->c.temTecnico(e.id())).toList()));
   }
   private static ProductView view(Product p){return new ProductView(p.id(),p.sku(),p.name(),p.category(),p.unit(),p.stockOnHand(),p.minimumStock(),p.active(),p.kind(),p.averageCost(),p.manufacturer()==null?null:p.manufacturer().name());}
   private static MovementView movementView(StockMovement m,ProductView p){return new MovementView(m.id(),m.type(),m.reason(),m.quantity(),m.responsible(),m.employee(),m.originDestination(),m.document(),m.note(),m.occurredAt(),m.condition(),p);}
@@ -149,8 +150,11 @@ public class EstoqueController {
   public record MovementView(Long id,MovementType tipo,MovementReason motivo,BigDecimal quantidade,String responsavel,String funcionario,String origemDestino,String documento,String observacao,LocalDateTime realizadoEm,ItemCondition condicao,ProductView produto){}
   public record EmployeeView(Long id,String nome,String telefone,boolean ativo,CallView atendimentoAtual,List<HoldingView> emPosse){}
   public record CallItemView(ProductView produto,BigDecimal retirado,BigDecimal devolvido,BigDecimal usado,BigDecimal pendente){}
-  public record CallView(Long id,Employee funcionario,Client cliente,String descricao,LocalDateTime abertoEm,LocalDateTime encerradoEm,boolean aberto,List<CallItemView> itens){
+  public record CallView(Long id,Employee funcionario,List<Employee> equipe,Client cliente,String descricao,LocalDateTime abertoEm,LocalDateTime encerradoEm,boolean aberto,List<CallItemView> itens){
     public BigDecimal pendente(){return itens.stream().map(CallItemView::pendente).reduce(BigDecimal.ZERO,BigDecimal::add);}
+    /** "Arthur, Bruno e Carla" */
+    public String nomes(){List<String> n=equipe.stream().map(Employee::name).toList();return n.size()<2?String.join("",n):String.join(", ",n.subList(0,n.size()-1))+" e "+n.get(n.size()-1);}
+    public boolean temTecnico(Long id){return equipe.stream().anyMatch(e->e.id().equals(id));}
   }
   public record HoldingView(CallView atendimento,CallItemView item){}
 }

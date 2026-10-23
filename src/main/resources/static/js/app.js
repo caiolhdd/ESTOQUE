@@ -98,7 +98,7 @@ document.querySelectorAll('dialog').forEach(d=>{
 });
 // Linhas repetíveis: data-add-row="#template" data-target="#container"; data-remove-row remove a linha.
 document.querySelectorAll('[data-add-row]').forEach(b=>{
-  const add=()=>{const row=document.querySelector(b.dataset.addRow).content.firstElementChild.cloneNode(true);document.querySelector(b.dataset.target).append(row);row.querySelector('select,input')?.focus();};
+  const add=()=>{const row=document.querySelector(b.dataset.addRow).content.firstElementChild.cloneNode(true);document.querySelector(b.dataset.target).append(row);row.querySelectorAll('select[data-combobox]').forEach(combobox);row.querySelector('.combo-trigger,select,input')?.focus();};
   b.addEventListener('click',add); add();
 });
 document.addEventListener('click',e=>{const r=e.target.closest('[data-remove-row]');if(r)r.closest('.item-row').remove();});

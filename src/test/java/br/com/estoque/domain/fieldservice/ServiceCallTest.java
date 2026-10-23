@@ -14,6 +14,13 @@ class ServiceCallTest {
     assertEquals(0,TWO.compareTo(part.withdrawn())); assertEquals(0,ONE.compareTo(part.used())); assertEquals(0,part.pending().signum());
     assertFalse(call.close().isOpen());
   }
+  @Test void teamKeepsOrderWithoutDuplicatesAndNeedsSomeone(){
+    ServiceCall call=ServiceCall.open(java.util.List.of(5L,7L,5L),2L,null);
+    assertEquals(java.util.List.of(5L,7L),call.employeeIds());
+    assertEquals(5L,call.employeeId());
+    assertTrue(call.hasEmployee(7L));
+    assertThrows(IllegalArgumentException.class,()->ServiceCall.open(java.util.List.of(),2L,null));
+  }
   @Test void cannotCloseWhileEmployeeHoldsItems(){
     assertThrows(IllegalArgumentException.class,()->ServiceCall.open(1L,2L,null).withdraw(10L,ONE).close());
   }
