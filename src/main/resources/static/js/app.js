@@ -235,7 +235,8 @@ document.querySelectorAll('[data-pick-or-new]').forEach(box=>{
   const chave=`estado-navegacao:${location.pathname}${location.search}`;
   const storage=()=>{try{return sessionStorage}catch(e){return null}};
   const podeSalvar=el=>el instanceof HTMLInputElement||el instanceof HTMLSelectElement||el instanceof HTMLTextAreaElement;
-  const ignorar=el=>el.type==='password'||el.type==='file'||el.type==='hidden'||el.disabled;
+  // Formulários que gravam (POST) sempre mostram o valor do servidor; restaurar ali exibia dados que não foram salvos.
+  const ignorar=el=>el.type==='password'||el.type==='file'||el.type==='hidden'||el.disabled||(el.form&&el.form.method.toLowerCase()!=='get');
   const controles=()=>[...document.querySelectorAll('input,select,textarea')].filter(el=>podeSalvar(el)&&!ignorar(el));
   const idControle=(el,i)=>el.id||el.name||`${el.tagName}-${i}`;
   const salvar=()=>{const s=storage();if(!s)return;const valores={scrollX:scrollX,scrollY:scrollY,campos:{}};controles().forEach((el,i)=>{const k=idControle(el,i);valores.campos[k]=el.type==='checkbox'||el.type==='radio'?{valor:el.checked,marcado:true}:{valor:el.value};});try{s.setItem(chave,JSON.stringify(valores))}catch(e){}};
@@ -274,9 +275,12 @@ document.querySelectorAll('[data-pick-or-new]').forEach(box=>{
   document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(d!==alerta){focoAnterior?.focus();focoAnterior=null}}));
   document.querySelectorAll('img:not([loading])').forEach(img=>img.loading='lazy');
   const formulariosAlterados=new WeakMap();
-  const formularioPendente=()=>[...document.querySelectorAll('form')].some(form=>formulariosAlterados.get(form));
+  // Filtros/buscas (GET) não guardam dados; e só conta se o valor realmente difere do carregado.
+  const valoresForm=form=>new URLSearchParams([...new FormData(form)].filter(([,v])=>typeof v==='string')).toString();
+  const valoresIniciais=new WeakMap();
+  const formularioPendente=()=>[...document.querySelectorAll('form')].some(form=>formulariosAlterados.get(form)&&(form.method||'get').toLowerCase()!=='get'&&valoresForm(form)!==valoresIniciais.get(form));
   document.querySelectorAll('form').forEach(form=>{
-    formulariosAlterados.set(form,false);
+    formulariosAlterados.set(form,false);valoresIniciais.set(form,valoresForm(form));
       // Playwright, preenchimento assistido e componentes customizados podem
       // gerar eventos programáticos. O próprio código de restauração roda antes
       // deste rastreador, portanto todo input/change posterior representa uma
@@ -309,3 +313,6 @@ document.querySelectorAll('[data-pick-or-new]').forEach(box=>{
   // Não usamos beforeunload: ele sempre produz a caixa nativa “Sair do site?” do navegador.
   // A preservação de estado da aplicação mantém os campos ao atualizar a página.
 })();
+
+// "Ajustar" na linha do modelo já abre o ajuste com aquele modelo selecionado.
+document.querySelectorAll('[data-modelo]').forEach(b=>b.addEventListener('click',()=>{const s=document.querySelector('#dlg-saldo [name=modeloId]');if(s)s.value=b.dataset.modelo}));

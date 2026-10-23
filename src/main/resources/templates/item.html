@@ -20,9 +20,26 @@
     </dl>
   </section>
 
-  <section class="card" style="margin-bottom:18px">
-    <div class="card-head"><div><h2>Saldo por modelo</h2><p class="sub" th:if="${modelos.isEmpty()}">Este produto ainda não possui modelos. O ajuste será feito no saldo geral.</p><p class="sub" th:unless="${modelos.isEmpty()}">O saldo geral é a soma dos saldos abaixo. Cada modelo pode ser ajustado separadamente.</p></div><div class="actions"><a class="btn ghost" th:href="@{/estoque/{id}/modelos(id=${p.id})}">Gerenciar modelos</a><a class="btn" th:href="@{/estoque/{id}/unidades(id=${p.id})}">Unidades, números de série e fotos</a><button class="btn ghost" type="button" data-open="dlg-saldo">Ajustar saldo</button></div></div>
-    <div class="table-wrap" th:unless="${modelos.isEmpty()}"><table class="responsive"><thead><tr><th>Modelo</th><th>Descrição</th><th class="num">Saldo</th><th>Situação</th></tr></thead><tbody><tr th:each="m:${modelos}"><td class="strong" th:text="${m.nome}">Modelo</td><td th:text="${m.descricao?:'—'}">—</td><td class="num strong" th:text="${@fmt.qty(m.estoqueAtual)+' '+p.unidade}">0</td><td><span class="badge" th:classappend="${m.ativo} ? 'ok' : 'warn'" th:text="${m.ativo ? 'Ativo' : 'Inativo'}">Ativo</span></td></tr></tbody></table></div>
+  <section class="card" id="modelos" style="margin-bottom:18px">
+    <div class="card-head"><div><h2>Modelos e saldo</h2><p class="sub" th:if="${modelos.isEmpty()}">Sem modelos: o saldo é controlado no total do item. Cadastre modelos só se o item tiver variações (ex.: ID FACE e ID FACE PRO).</p><p class="sub" th:unless="${modelos.isEmpty()}">O saldo do item é a soma dos modelos. Para corrigir a contagem, use Ajustar no modelo.</p></div>
+      <div class="actions"><button class="btn ghost" type="button" data-open="dlg-modelo"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo modelo</button><button th:if="${modelos.isEmpty()}" class="btn" type="button" data-open="dlg-saldo">Ajustar saldo</button></div></div>
+    <div class="table-wrap" th:unless="${modelos.isEmpty()}"><table class="responsive"><thead><tr><th>Foto</th><th>Modelo</th><th class="num">Saldo</th><th class="num">Com nº de série</th><th>Ações</th></tr></thead><tbody>
+      <tr th:each="m:${modelos}">
+        <td><img th:if="${m.fotoPadrao != null}" class="thumb" th:src="@{/fotos-modelo/{id}(id=${m.id})}" alt="Foto do modelo"><span th:unless="${m.fotoPadrao != null}" class="sub">—</span></td>
+        <td><span class="strong" th:text="${m.nome}">Modelo</span><span class="sub" th:if="${m.descricao}" th:text="${' · ' + m.descricao}"></span></td>
+        <td class="num strong" th:text="${@fmt.qty(m.estoqueAtual)+' '+p.unidade}">0</td>
+        <td class="num" th:text="${#lists.size(unidades.?[modeloId == __${m.id}__])}">0</td>
+        <td><div class="actions"><button class="btn btn-small" type="button" data-open="dlg-saldo" th:attr="data-modelo=${m.id}">Ajustar</button>
+          <form method="post" enctype="multipart/form-data" th:action="@{/modelos/{id}/foto(id=${m.id})}" class="foto-modelo"><label class="btn ghost btn-small">Foto<input type="file" name="arquivo" accept="image/jpeg,image/png,image/webp" hidden onchange="this.form.requestSubmit()"></label></form></div></td>
+      </tr></tbody></table></div>
+  </section>
+
+  <section class="card" id="unidades" style="margin-bottom:18px" th:if="${p.controlaSerie or !unidades.isEmpty()}">
+    <div class="card-head"><div><h2>Unidades com número de série <span class="sub" th:text="${'(' + unidades.size() + ')'}"></span></h2><p class="sub">Cada aparelho físico, com sua situação e fotos.</p></div><button class="btn ghost" type="button" data-open="dlg-unidade"><svg th:replace="~{fragments :: icon('plus')}"></svg>Nova unidade</button></div>
+    <div class="table-wrap"><table class="responsive"><thead><tr><th>Número de série</th><th>Modelo</th><th>Situação</th><th></th></tr></thead><tbody>
+      <tr th:each="u:${unidades}"><td class="strong" th:text="${u.numeroSerie}"></td><td th:if="${u.modeloId == null}" class="sub">Sem modelo</td><td th:unless="${u.modeloId == null}" th:text="${modelos.^[id == __${u.modeloId}__]?.nome}"></td><td th:text="${u.situacao == 'EM_ESTOQUE' ? 'Em estoque' : u.situacao}"></td><td><a class="btn btn-small ghost" th:href="@{/unidades/{id}(id=${u.id})}">Fotos</a></td></tr>
+      <tr th:if="${unidades.isEmpty()}"><td colspan="4" class="empty">Nenhuma unidade cadastrada.</td></tr>
+    </tbody></table></div>
   </section>
 
   <div th:replace="~{fragments :: photos(${fotos}, 'ITEM', ${p.id}, ${'/estoque/' + p.id}, 'Fotos do item')}"></div>
@@ -47,7 +64,7 @@
       <div class="field"><label>Categoria</label><input name="categoria" maxlength="100" th:value="${p.categoria}"></div>
       <div class="field"><label>Unidade</label><select name="unidade"><option value="UN" th:selected="${p.unidade == 'UN'}">Unidade (UN)</option><option value="CX" th:selected="${p.unidade == 'CX'}">Caixa (CX)</option><option value="PCT" th:selected="${p.unidade == 'PCT'}">Pacote (PCT)</option><option value="KG" th:selected="${p.unidade == 'KG'}">Quilograma (KG)</option><option value="L" th:selected="${p.unidade == 'L'}">Litro (L)</option><option value="M" th:selected="${p.unidade == 'M'}">Metro (M)</option></select></div>
       <div class="field"><label>Nível mínimo</label><input name="estoqueMinimo" type="number" step="0.01" min="0" required th:value="${p.estoqueMinimo}"></div>
-      <label class="field full check"><input type="hidden" name="controlaSerie" value="false"><input type="checkbox" name="controlaSerie" value="true" th:checked="${p.controlaSerie}"> Controlar unidades por número de série</label>
+      <label class="field full check"><input type="checkbox" name="controlaSerie" value="true" th:checked="${p.controlaSerie}"> Controlar unidades por número de série</label>
       <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar alterações</button></div>
     </form>
   </dialog>
@@ -61,6 +78,22 @@
       <div class="field"><label>Responsável</label><input name="responsavel" required list="m-funcionarios" placeholder="Funcionário"></div>
       <div class="field full"><label>Observação</label><input name="observacao" maxlength="500" placeholder="Ex.: contagem física do almoxarifado"></div>
       <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar ajuste</button></div>
+    </form>
+  </dialog>
+  <dialog id="dlg-modelo" aria-labelledby="dlg-modelo-t">
+    <div class="card-head"><h2 id="dlg-modelo-t">Novo modelo</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <form class="card-body form" method="post" th:action="@{/produtos/{id}/modelos(id=${p.id})}">
+      <div class="field"><label>Nome do modelo</label><input name="nome" placeholder="Ex.: ID FACE PRO" required maxlength="160"></div>
+      <div class="field"><label>Descrição <span class="sub">(opcional)</span></label><input name="descricao" maxlength="500"></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Cadastrar modelo</button></div>
+    </form>
+  </dialog>
+  <dialog id="dlg-unidade" aria-labelledby="dlg-unidade-t">
+    <div class="card-head"><h2 id="dlg-unidade-t">Nova unidade</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
+    <form class="card-body form" method="post" th:action="@{/estoque/{id}/unidades(id=${p.id})}">
+      <div class="field"><label>Número de série</label><input name="numeroSerie" required maxlength="120"></div>
+      <div class="field"><label>Modelo <span class="sub">(opcional)</span></label><select name="modeloId"><option value="">Sem modelo</option><option th:each="m:${modelos}" th:value="${m.id}" th:text="${m.nome}"></option></select></div>
+      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Cadastrar unidade</button></div>
     </form>
   </dialog>
   <datalist id="m-funcionarios"><option th:each="f:${funcionarios}" th:value="${f}"></option></datalist>
