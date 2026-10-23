@@ -11,13 +11,13 @@ public record Photo(Long id,Owner owner,String storageKey,ImageType type,long si
   public record Owner(OwnerType type,Long id){
     public Owner{if(type==null||id==null)throw new IllegalArgumentException("Foto sem dono.");}
   }
-  public static final long MAX_BYTES=10L*1024*1024;
+  public static final long MAX_BYTES=30L*1024*1024;
 
   public Photo{
     if(owner==null)throw new IllegalArgumentException("Foto sem dono.");
     if(storageKey==null||storageKey.isBlank())throw new IllegalArgumentException("Foto sem arquivo.");
     if(type==null)throw new IllegalArgumentException("Formato de imagem não aceito. Use JPEG, PNG ou WebP.");
-    if(sizeBytes<=0||sizeBytes>MAX_BYTES)throw new IllegalArgumentException("A foto deve ter até 10 MB.");
+    if(sizeBytes<=0||sizeBytes>MAX_BYTES)throw new IllegalArgumentException("A foto deve ter até 30 MB.");
     if(uploadedBy==null||uploadedBy.isBlank())throw new IllegalArgumentException("Informe quem enviou a foto.");
   }
   public static Photo upload(Owner owner,String storageKey,ImageType type,long sizeBytes,String sha256,String caption,String uploadedBy){

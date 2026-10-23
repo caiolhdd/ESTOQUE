@@ -18,7 +18,7 @@ public final class PhotoService implements PhotoUseCase {
 
   @Override public Photo upload(Photo.Owner owner,byte[] content,String caption,String uploadedBy){
     if(content==null||content.length==0)throw new IllegalArgumentException("Selecione uma foto.");
-    if(content.length>Photo.MAX_BYTES)throw new IllegalArgumentException("A foto deve ter até 10 MB.");
+    if(content.length>Photo.MAX_BYTES)throw new IllegalArgumentException("A foto deve ter até 30 MB.");
     ImageType type=ImageType.detect(content).orElseThrow(()->new IllegalArgumentException("Formato de imagem não aceito. Use JPEG, PNG ou WebP."));
     if(uploadedBy==null||uploadedBy.isBlank())throw new IllegalArgumentException("Informe quem enviou a foto.");
     requireOwner(owner);
@@ -34,7 +34,7 @@ public final class PhotoService implements PhotoUseCase {
   });}
   @Override public Photo replace(Long id,byte[] content,String uploadedBy){
     if(content==null||content.length==0)throw new IllegalArgumentException("Selecione uma foto.");
-    if(content.length>Photo.MAX_BYTES)throw new IllegalArgumentException("A foto deve ter até 10 MB.");
+    if(content.length>Photo.MAX_BYTES)throw new IllegalArgumentException("A foto deve ter até 30 MB.");
     ImageType type=ImageType.detect(content).orElseThrow(()->new IllegalArgumentException("Formato de imagem não aceito."));
     Photo old=photo(id); String key=files.save("fotos",type.extension,content);
     try{return transactions.required(()->photos.save(new Photo(old.id(),old.owner(),key,type,content.length,sha256(content),old.caption(),old.uploadedAt(),uploadedBy,old.primary())));}

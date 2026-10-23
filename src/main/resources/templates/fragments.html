@@ -6,11 +6,11 @@
   <title th:text="${title + ' · Armazém'}">Armazém</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" th:href="@{/css/app.css(v='ui-20261023-3')}">
+  <link rel="stylesheet" th:href="@{/css/app.css(v='ui-20261023-4')}">
   <link rel="stylesheet" th:href="@{/css/combobox.css}">
   <script>try{if(localStorage.getItem('sidebar')==='recolhida')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
   <script th:src="@{/js/combobox.js}" defer></script>
-  <script th:src="@{/js/app.js(v='ui-20261023-3')}" defer></script>
+  <script th:src="@{/js/app.js(v='ui-20261023-4')}" defer></script>
 </head>
 <body>
 
@@ -37,7 +37,7 @@
     <button class="icon-btn" type="button" data-sidebar-toggle aria-controls="sidebar" aria-label="Abrir ou recolher o menu"><svg th:replace="~{fragments :: icon('panel')}"></svg></button>
     <span class="sep"></span>
     <span class="topbar-title" th:each="n:${itens}" th:if="${pagina == n[0]}" th:text="${n[2]}"></span>
-    <form method="post" action="/logout" style="margin-left:auto"><button class="btn ghost sm" type="submit">Sair</button></form>
+    <a class="btn ghost sm" href="/minha-senha" style="margin-left:auto">Trocar senha</a><form method="post" action="/logout"><button class="btn ghost sm" type="submit">Sair</button></form>
   </header>
   <dialog id="dlg-alerta" class="alert-dialog" aria-labelledby="dlg-alerta-t" aria-describedby="dlg-alerta-d">
     <div class="alert-dialog-icon" data-alerta-icon aria-hidden="true">!</div>
@@ -82,7 +82,7 @@
     <div class="card-head"><h2>Adicionar foto</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
     <form class="card-body form foto-upload" method="post" th:action="@{/fotos}" enctype="multipart/form-data">
       <input type="hidden" name="donoTipo" th:value="${donoTipo}"><input type="hidden" name="donoId" th:value="${donoId}"><input type="hidden" name="voltar" th:value="${voltar}">
-      <div class="field full"><label>Fotos <span class="hint">(arraste várias ou selecione; JPEG, PNG ou WebP, até 10 MB cada)</span></label><div class="area-arrastar" data-area-arrastar><span>Arraste várias fotos aqui ou clique para selecionar</span><input name="arquivos" type="file" accept="image/jpeg,image/png,image/webp" multiple required><div class="arquivos-selecionados" data-arquivos-selecionados></div></div></div>
+      <div class="field full"><label>Fotos <span class="hint">(arraste várias ou selecione; JPEG, PNG ou WebP, até 30 MB cada)</span></label><div class="area-arrastar" data-area-arrastar><span>Arraste várias fotos aqui ou clique para selecionar</span><input name="arquivos" type="file" accept="image/jpeg,image/png,image/webp" multiple required><div class="arquivos-selecionados" data-arquivos-selecionados></div></div></div>
       <div class="field"><label>Legenda <span class="hint">(opcional)</span></label><input name="legenda" maxlength="250"></div>
       <div class="field full"><span class="hint">O usuário logado será registrado automaticamente.</span></div>
       <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Enviar</button></div>

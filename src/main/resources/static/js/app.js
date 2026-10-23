@@ -106,7 +106,7 @@ document.querySelectorAll('dialog').forEach(d=>{
 })();
 
 (()=>{
-  const MAX_BYTES=10*1024*1024;
+  const MAX_BYTES=30*1024*1024;
   const tamanho=bytes=>{if(bytes>=1024*1024)return `${(bytes/1024/1024).toFixed(1).replace('.0','')} MB`;return `${Math.max(1,Math.round(bytes/1024))} KB`};
   const extensao=nome=>nome.split('.').pop()?.toLowerCase()||'';
   const aceito=(file,input)=>{
@@ -134,7 +134,7 @@ document.querySelectorAll('dialog').forEach(d=>{
     if(!lista){lista=document.createElement('div');zone.append(lista)}
     lista.classList.add('dropzone-files');lista.dataset.dropzoneList='true';
     let hint=zone.querySelector(':scope > .dropzone-hint');
-    if(!hint){hint=document.createElement('div');hint.className='dropzone-hint';hint.textContent=input.accept?.includes('xml')?'XML até 10 MB':'JPEG, PNG ou WebP até 10 MB por arquivo';prompt.after(hint)}
+    if(!hint){hint=document.createElement('div');hint.className='dropzone-hint';hint.textContent=input.accept?.includes('xml')?'XML até 30 MB':'JPEG, PNG ou WebP até 30 MB por arquivo';prompt.after(hint)}
     let status=zone.querySelector(':scope > .dropzone-status');
     if(!status){status=document.createElement('div');status.className='dropzone-status';status.setAttribute('aria-live','polite');zone.append(status)}
     input.classList.add('dropzone-input');input.setAttribute('aria-label',input.getAttribute('aria-label')||'Selecionar arquivos');
@@ -156,7 +156,7 @@ document.querySelectorAll('dialog').forEach(d=>{
     };
     const receber=files=>{
       const aceitos=[],erros=[];
-      [...files].forEach(file=>{if(!aceito(file,input))erros.push(`${file.name}: formato não aceito`);else if(file.size>MAX_BYTES)erros.push(`${file.name}: ultrapassa 10 MB`);else aceitos.push(file)});
+      [...files].forEach(file=>{if(!aceito(file,input))erros.push(`${file.name}: formato não aceito`);else if(file.size>MAX_BYTES)erros.push(`${file.name}: ultrapassa 30 MB`);else aceitos.push(file)});
       const atuais=input.multiple?[...input.files]:[];
       const combinados=input.multiple?[...atuais,...aceitos]:aceitos.slice(0,1);
       const unicos=combinados.filter((file,index,array)=>array.findIndex(outro=>outro.name===file.name&&outro.size===file.size&&outro.lastModified===file.lastModified)===index);
