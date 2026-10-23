@@ -7,6 +7,8 @@ document.querySelectorAll('[data-sidebar-toggle]').forEach(b=>b.addEventListener
 }));
 document.querySelectorAll('[data-sidebar-close]').forEach(b=>b.addEventListener('click',()=>root.classList.remove('sidebar-open')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')root.classList.remove('sidebar-open');});
+document.querySelectorAll('[data-open^="dlg-foto-"]').forEach(botao=>botao.addEventListener('click',()=>{const dialog=document.getElementById(botao.dataset.open),input=dialog?.querySelector('input[type=file]');if(input){dialog?.showModal();setTimeout(()=>input.click(),0)}}));
+(()=>{document.querySelectorAll('.sidebar .nav a').forEach(a=>a.addEventListener('click',()=>document.documentElement.classList.add('navegando')))})();
 
 // Filtros combinados: busca (data-filter), abas (.tabs[data-scope]) e selects (data-filter-field) agem juntos sobre o mesmo escopo.
 const scopes=new Map();
@@ -100,6 +102,10 @@ document.querySelectorAll('dialog').forEach(d=>{
 // validação, pré-visualização e remoção antes do envio. O input original permanece
 // com o mesmo name para não quebrar os endpoints existentes.
 (()=>{
+  const links=document.querySelectorAll('[data-photo-view]');if(!links.length)return;let d=document.getElementById('dlg-photo-view');if(!d){d=document.createElement('dialog');d.id='dlg-photo-view';d.className='dialog-photo-view';d.innerHTML='<button type="button" class="icon-btn" data-close-photo aria-label="Fechar">×</button><img alt=""><p></p>';document.body.appendChild(d)}const image=d.querySelector('img'),title=d.querySelector('p');links.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();image.src=a.dataset.photoSrc;image.alt=a.dataset.photoTitle||'Foto';title.textContent=a.dataset.photoTitle||'';d.showModal()}));d.addEventListener('click',e=>{if(e.target===d||e.target.matches('[data-close-photo]'))d.close()});
+})();
+
+(()=>{
   const MAX_BYTES=10*1024*1024;
   const tamanho=bytes=>{if(bytes>=1024*1024)return `${(bytes/1024/1024).toFixed(1).replace('.0','')} MB`;return `${Math.max(1,Math.round(bytes/1024))} KB`};
   const extensao=nome=>nome.split('.').pop()?.toLowerCase()||'';
@@ -192,6 +198,14 @@ document.querySelectorAll('dialog').forEach(d=>{
   document.querySelectorAll('input[type=file]').forEach(envolver);
   new MutationObserver(mudancas=>mudancas.forEach(m=>m.addedNodes.forEach(no=>{if(no.nodeType!==1)return;if(no.matches?.('[data-area-arrastar]')){no.dataset.dropzone='true';setup(no)};no.querySelectorAll?.('[data-area-arrastar]').forEach(area=>{area.dataset.dropzone='true';setup(area)});no.matches?.('input[type=file]')&&envolver(no);no.querySelectorAll?.('input[type=file]').forEach(envolver)}))).observe(document.body,{childList:true,subtree:true});
 })();
+
+// Editor de fotos: permite girar e recortar antes do envio e ao editar uma foto salva.
+(()=>{
+  const canvasFile=(file,angle)=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{const side=Math.min(img.naturalWidth,img.naturalHeight),sx=(img.naturalWidth-side)/2,sy=(img.naturalHeight-side)/2,c=document.createElement('canvas');c.width=c.height=side;const x=c.getContext('2d');x.translate(side/2,side/2);x.rotate(angle*Math.PI/180);x.drawImage(img,sx,sy,side,side,-side/2,-side/2,side,side);c.toBlob(b=>resolve(new File([b],file.name.replace(/\.[^.]+$/,'.jpg'),{type:'image/jpeg'})),'image/jpeg',.9),'image/jpeg';};img.onerror=reject;img.src=URL.createObjectURL(file)});
+  const setFile=(input,file)=>{const dt=new DataTransfer();dt.items.add(file);input.files=dt.files};
+  document.querySelectorAll('.foto-editor').forEach(form=>{let angle=0;const input=form.querySelector('[data-editor-file]'),img=form.querySelector('[data-editor-image]');form.querySelector('[data-editor-rotate]')?.addEventListener('click',()=>{angle=(angle+90)%360;img.style.transform=`rotate(${angle}deg)`});input?.addEventListener('change',()=>{const f=input.files[0];if(f){img.src=URL.createObjectURL(f);angle=0}});form.addEventListener('submit',async e=>{e.preventDefault();try{let f=input.files[0];if(!f){const response=await fetch(img.src);const blob=await response.blob();f=new File([blob],'foto.jpg',{type:blob.type||'image/jpeg'})}setFile(input,await canvasFile(f,angle));form.submit()}catch(_){form.submit()}})});
+  document.querySelectorAll('.foto-upload').forEach(form=>{const input=form.querySelector('input[type=file]');if(!input)return;const btn=document.createElement('button');btn.type='button';btn.className='btn ghost sm';btn.textContent='Girar 90°';input.closest('.field')?.append(btn);let angle=0;btn.addEventListener('click',()=>angle=(angle+90)%360);form.addEventListener('submit',async e=>{e.preventDefault();try{const fs=[...input.files],out=[];for(const f of fs)out.push(await canvasFile(f,angle));const dt=new DataTransfer();out.forEach(f=>dt.items.add(f));input.files=dt.files;form.submit()}catch(_){form.submit()}})});
+})();
 // Linhas repetíveis: data-add-row="#template" data-target="#container"; data-remove-row remove a linha.
 document.querySelectorAll('[data-add-row]').forEach(b=>{
   const add=()=>{const row=document.querySelector(b.dataset.addRow).content.firstElementChild.cloneNode(true);document.querySelector(b.dataset.target).append(row);row.querySelectorAll('select[data-combobox]').forEach(combobox);row.querySelector('.combo-trigger,select,input')?.focus();};
@@ -225,6 +239,7 @@ document.querySelectorAll('[data-pick-or-new]').forEach(box=>{
     input.hidden=!novo; input.required=novo; input.value=novo?'':sel.value;
     if(novo)input.focus();
   });
+  sel.dispatchEvent(new Event('change'));
 });
 
 // Preservação de navegação: pesquisas, filtros, seleções, formulários em andamento e rolagem.

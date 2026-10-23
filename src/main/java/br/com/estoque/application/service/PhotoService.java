@@ -32,6 +32,14 @@ public final class PhotoService implements PhotoUseCase {
     photos.findByOwner(chosen.owner()).stream().filter(p->p.primary()&&!p.id().equals(id)).forEach(p->photos.save(p.asPrimary(false)));
     return photos.save(chosen.asPrimary(true));
   });}
+  @Override public Photo replace(Long id,byte[] content,String uploadedBy){
+    if(content==null||content.length==0)throw new IllegalArgumentException("Selecione uma foto.");
+    if(content.length>Photo.MAX_BYTES)throw new IllegalArgumentException("A foto deve ter até 10 MB.");
+    ImageType type=ImageType.detect(content).orElseThrow(()->new IllegalArgumentException("Formato de imagem não aceito."));
+    Photo old=photo(id); String key=files.save("fotos",type.extension,content);
+    try{return transactions.required(()->photos.save(new Photo(old.id(),old.owner(),key,type,content.length,sha256(content),old.caption(),old.uploadedAt(),uploadedBy,old.primary())));}
+    catch(RuntimeException e){files.delete(key);throw e;} finally {if(!key.equals(old.storageKey()))files.delete(old.storageKey());}
+  }
   @Override public Photo.Owner delete(Long id){
     Photo gone=transactions.required(()->{
       Photo p=photo(id); photos.delete(id);

@@ -56,7 +56,7 @@
       </tr>
       <tr th:if="${movimentos.isEmpty()}"><td colspan="14" class="empty">Ainda não há movimentações.</td></tr>
     </tbody>
-  </table></div></section>
+  </table></div><div class="form-actions" th:if="${temMaisMovimentos}" style="padding:16px;justify-content:center"><a class="btn ghost" th:href="@{/movimentos(offset=${proximoOffset})}">Carregar próximos 20</a></div></section>
 
   <dialog id="dlg-mov" aria-labelledby="dlg-mov-t">
     <div class="card-head"><div><h2 id="dlg-mov-t">Entrada ou saída</h2><p>Compras, vendas, perdas e ajustes. Retiradas de técnicos são feitas no atendimento.</p></div><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>

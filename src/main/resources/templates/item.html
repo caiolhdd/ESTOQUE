@@ -37,7 +37,7 @@
   <section class="card" id="unidades" style="margin-bottom:18px" th:if="${p.controlaSerie or !unidades.isEmpty()}">
     <div class="card-head"><div><h2>Unidades com número de série</h2><p class="sub" th:with="emEstoque=${#lists.size(unidades.?[situacao == 'EM_ESTOQUE'])}" th:text="${emEstoque + ' de ' + p.estoqueAtual.intValue() + ' unidades em estoque com número de série' + (emEstoque < p.estoqueAtual.intValue() ? ' · faltam ' + (p.estoqueAtual.intValue() - emEstoque) : ' · completo')}"></p></div><button th:if="${#lists.size(unidades.?[situacao == 'EM_ESTOQUE']) < p.estoqueAtual.intValue()}" class="btn ghost" type="button" data-open="dlg-unidade"><svg th:replace="~{fragments :: icon('plus')}"></svg>Nova unidade</button></div>
     <div class="table-wrap"><table class="responsive"><thead><tr><th>Número de série</th><th>Modelo</th><th>Situação</th><th></th></tr></thead><tbody>
-      <tr th:each="u:${unidades}"><td class="strong" th:text="${u.numeroSerie}"></td><td th:if="${u.modeloId == null}" class="sub">Sem modelo</td><td th:unless="${u.modeloId == null}" th:text="${modelos.^[id == __${u.modeloId}__]?.nome}"></td><td th:text="${u.situacao == 'EM_ESTOQUE' ? 'Em estoque' : (u.situacao == 'FORA_DO_ESTOQUE' ? 'Saiu do estoque' : (u.situacao == 'EM_ATENDIMENTO' ? 'Com técnico (atendimento)' : u.situacao))}"></td><td><a class="btn btn-small ghost" th:href="@{/unidades/{id}(id=${u.id})}">Abrir</a></td></tr>
+      <tr th:each="u:${unidades}"><td class="strong" th:text="${u.numeroSerie}"></td><td th:if="${u.modeloId == null}"><span class="sub">Sem modelo</span></td><td th:unless="${u.modeloId == null}" th:text="${modelos.^[id == __${u.modeloId}__]?.nome}"></td><td th:text="${u.situacao == 'EM_ESTOQUE' ? 'Em estoque' : (u.situacao == 'FORA_DO_ESTOQUE' ? 'Saiu do estoque' : (u.situacao == 'EM_ATENDIMENTO' ? 'Com técnico (atendimento)' : u.situacao))}"></td><td><a class="btn btn-small" th:href="@{/unidades/{id}(id=${u.id})}">Adicionar foto</a></td></tr>
       <tr th:if="${unidades.isEmpty()}"><td colspan="4" class="empty">Nenhuma unidade cadastrada.</td></tr>
     </tbody></table></div>
   </section>
@@ -60,7 +60,7 @@
       <div class="field full"><label>Tipo</label><select name="tipoItem"><option th:each="t:${tiposItem}" th:value="${t}" th:text="${t}" th:selected="${t == p.tipoItem}"></option></select></div>
       <div class="field"><label>Código / SKU</label><input name="codigo" maxlength="60" required th:value="${p.codigo}"></div>
       <div class="field"><label>Nome</label><input name="nome" maxlength="160" required th:value="${p.nome}"></div>
-      <div class="field"><label>Fabricante</label><input name="fabricante" maxlength="80" th:value="${p.fabricante}"></div>
+      <div class="field" data-pick-or-new><label>Fabricante</label><select aria-label="Fabricante" data-current-fabricante="true"><option value="">Sem fabricante</option><option th:each="f:${fabricantes}" th:value="${f.name}" th:text="${f.name}" th:selected="${f.name == p.fabricante}"></option><option value="__novo__">+ Novo fabricante…</option></select><input name="fabricante" maxlength="80" autocomplete="off" placeholder="Nome do novo fabricante" aria-label="Nome do novo fabricante" hidden></div>
       <div class="field"><label>Categoria</label><input name="categoria" maxlength="100" th:value="${p.categoria}"></div>
       <div class="field"><label>Unidade</label><select name="unidade"><option value="UN" th:selected="${p.unidade == 'UN'}">Unidade (UN)</option><option value="CX" th:selected="${p.unidade == 'CX'}">Caixa (CX)</option><option value="PCT" th:selected="${p.unidade == 'PCT'}">Pacote (PCT)</option><option value="KG" th:selected="${p.unidade == 'KG'}">Quilograma (KG)</option><option value="L" th:selected="${p.unidade == 'L'}">Litro (L)</option><option value="M" th:selected="${p.unidade == 'M'}">Metro (M)</option></select></div>
       <div class="field"><label>Nível mínimo</label><input name="estoqueMinimo" type="number" step="0.01" min="0" required th:value="${p.estoqueMinimo}"></div>
@@ -97,6 +97,7 @@
     </form>
   </dialog>
   <datalist id="m-funcionarios"><option th:each="f:${funcionarios}" th:value="${f}"></option></datalist>
+  <section class="card" th:if="${fotosPorUnidade != null}" style="margin-bottom:18px"><div class="card-head"><h2>Fotos por número de série</h2></div><div class="gallery"><figure th:each="u:${unidades}" th:with="fs=${fotosPorUnidade[u.id]}" class="photo"><a th:if="${!fs.isEmpty()}" th:href="@{/unidades/{id}(id=${u.id})}"><img class="unidade-thumb" th:src="@{/fotos-unidade/{id}(id=${fs[0].id})}" alt="Foto da unidade"></a><figcaption><strong th:text="${u.numeroSerie}"></strong><span class="sub" th:text="${fs.size() + (fs.size() == 1 ? ' foto' : ' fotos')}"></span><a class="btn btn-small" th:href="@{/unidades/{id}(id=${u.id})}" th:text="${fs.isEmpty() ? 'Adicionar foto' : 'Gerenciar fotos'}"></a></figcaption></figure></div></section>
 </main></div>
 </body>
 </html>

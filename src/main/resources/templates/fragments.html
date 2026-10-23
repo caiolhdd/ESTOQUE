@@ -61,17 +61,26 @@
     <button class="btn ghost sm" type="button" th:attr="data-open=${'dlg-foto-' + donoTipo + '-' + donoId}"><svg th:replace="~{fragments :: icon('camera')}"></svg>Adicionar</button></div>
   <div class="gallery" th:unless="${fotos.isEmpty()}">
     <figure th:each="f:${fotos}" class="photo">
-      <a th:href="@{/fotos/{id}(id=${f.id})}" target="_blank" rel="noopener"><img th:src="@{/fotos/{id}(id=${f.id})}" th:alt="${f.caption != null} ? ${f.caption} : 'Foto'" loading="lazy"></a>
+      <a href="#" data-photo-view th:attr="data-photo-src=@{/fotos/{id}(id=${f.id})},data-photo-title=${f.caption != null ? f.caption : 'Foto'}"><img th:src="@{/fotos/{id}(id=${f.id})}" th:alt="${f.caption != null} ? ${f.caption} : 'Foto'" loading="lazy"></a>
       <figcaption><span class="badge brand" th:if="${f.primary}">Principal</span><span class="sub" th:text="${(f.caption != null ? f.caption + ' · ' : '') + f.uploadedBy + ' · ' + #temporals.format(f.uploadedAt,'dd/MM/yy HH:mm')}"></span>
         <span class="photo-actions">
+          <button class="btn ghost sm" type="button" th:attr="data-open=${'dlg-editar-foto-' + f.id}">Editar foto</button>
           <form th:unless="${f.primary}" method="post" th:action="@{/fotos/{id}/principal(id=${f.id})}"><input type="hidden" name="voltar" th:value="${voltar}"><button class="btn ghost sm" type="submit">Tornar principal</button></form>
           <form method="post" th:action="@{/fotos/{id}/excluir(id=${f.id})}" data-confirm="Excluir esta foto? Esta ação não pode ser desfeita."><input type="hidden" name="voltar" th:value="${voltar}"><button class="btn ghost sm" type="submit">Excluir</button></form>
         </span></figcaption>
     </figure>
   </div>
+  <dialog th:each="f:${fotos}" th:id="${'dlg-editar-foto-' + f.id}">
+    <div class="card-head"><h2>Editar foto</h2><button class="icon-btn" type="button" data-close>×</button></div>
+    <form class="card-body form foto-editor" method="post" enctype="multipart/form-data" th:action="@{/fotos/{id}/editar(id=${f.id})}">
+      <input type="hidden" name="voltar" th:value="${voltar}"><div class="foto-editor-preview"><img th:src="@{/fotos/{id}(id=${f.id})}" alt="Foto para editar" data-editor-image></div>
+      <div class="actions"><button class="btn ghost sm" type="button" data-editor-rotate>Girar 90°</button><label class="btn ghost sm">Escolher outra foto<input type="file" name="arquivo" accept="image/jpeg,image/png,image/webp" hidden data-editor-file></label></div>
+      <p class="hint">A área central será recortada em formato quadrado. Gire antes de salvar.</p><div class="form-actions"><button class="btn" type="submit">Salvar foto editada</button></div>
+    </form>
+  </dialog>
   <dialog th:id="${'dlg-foto-' + donoTipo + '-' + donoId}">
     <div class="card-head"><h2>Adicionar foto</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
-    <form class="card-body form" method="post" th:action="@{/fotos}" enctype="multipart/form-data">
+    <form class="card-body form foto-upload" method="post" th:action="@{/fotos}" enctype="multipart/form-data">
       <input type="hidden" name="donoTipo" th:value="${donoTipo}"><input type="hidden" name="donoId" th:value="${donoId}"><input type="hidden" name="voltar" th:value="${voltar}">
       <div class="field full"><label>Fotos <span class="hint">(arraste várias ou selecione; JPEG, PNG ou WebP, até 10 MB cada)</span></label><div class="area-arrastar" data-area-arrastar><span>Arraste várias fotos aqui ou clique para selecionar</span><input name="arquivos" type="file" accept="image/jpeg,image/png,image/webp" multiple required><div class="arquivos-selecionados" data-arquivos-selecionados></div></div></div>
       <div class="field"><label>Legenda <span class="hint">(opcional)</span></label><input name="legenda" maxlength="250"></div>

@@ -27,6 +27,7 @@ public class EstoqueController {
   private final CreateProductUseCase createProduct; private final GerenciarProdutoUseCase gerenciarProduto; private final GerenciarModeloProdutoUseCase gerenciarModelo; private final AjustarSaldoUseCase ajustarSaldo; private final RegisterStockMovementUseCase registerMovement; private final GetDashboardUseCase dashboard; private final ManageRegistryUseCase registry; private final FieldServiceUseCase fieldService; private final DispatchTechnicianUseCase dispatch; private final PhotoUseCase photos; private final CatalogQuery catalog; private final ReceivingUseCase receiving; private final SpringDataServiceTypeRepository serviceTypes; private final br.com.estoque.adapter.out.persistence.ServicoAuditoria auditoria; private final PosseTecnicoUseCase posses; @org.springframework.beans.factory.annotation.Autowired private br.com.estoque.application.port.in.MovimentarLoteUseCase lote; private final br.com.estoque.adapter.out.persistence.SpringDataUnidadeSerializadaRepository unidades;
   public EstoqueController(CreateProductUseCase createProduct,GerenciarProdutoUseCase gerenciarProduto,GerenciarModeloProdutoUseCase gerenciarModelo,AjustarSaldoUseCase ajustarSaldo,RegisterStockMovementUseCase registerMovement,GetDashboardUseCase dashboard,ManageRegistryUseCase registry,FieldServiceUseCase fieldService,DispatchTechnicianUseCase dispatch,PhotoUseCase photos,CatalogQuery catalog,ReceivingUseCase receiving,SpringDataServiceTypeRepository serviceTypes,br.com.estoque.adapter.out.persistence.ServicoAuditoria auditoria,PosseTecnicoUseCase posses,br.com.estoque.adapter.out.persistence.SpringDataUnidadeSerializadaRepository unidades){this.unidades=unidades;this.createProduct=createProduct;this.gerenciarProduto=gerenciarProduto;this.gerenciarModelo=gerenciarModelo;this.ajustarSaldo=ajustarSaldo;this.registerMovement=registerMovement;this.dashboard=dashboard;this.registry=registry;this.fieldService=fieldService;this.dispatch=dispatch;this.photos=photos;this.catalog=catalog;this.receiving=receiving;this.serviceTypes=serviceTypes;this.auditoria=auditoria;this.posses=posses;}
 
+  @org.springframework.beans.factory.annotation.Autowired private br.com.estoque.adapter.out.persistence.SpringDataFotoUnidadeSerializadaRepository fotosUnidades;
   @GetMapping("/") public String home(Model model){
     var data=dashboard.execute(); Map<Long,ProductView> products=productsById(data.products()); List<CallView> calls=callViews(products);
     model.addAttribute("pagina","painel");
@@ -85,14 +86,19 @@ public class EstoqueController {
     model.addAttribute("fabricantes",catalog.manufacturers());
     model.addAttribute("tiposItem",ItemKind.values());
     model.addAttribute("modelos",gerenciarModelo.listar(id));
-    model.addAttribute("unidades",unidades.findByProdutoIdOrderByNumeroSerieAsc(id));
+    var unidadesDoProduto=unidades.findByProdutoIdOrderByNumeroSerieAsc(id);
+    model.addAttribute("unidades",unidadesDoProduto);
+    model.addAttribute("fotosPorUnidade",unidadesDoProduto.stream().collect(Collectors.toMap(br.com.estoque.adapter.out.persistence.UnidadeSerializadaJpaEntity::getId,u->fotosUnidades.findByUnidadeIdOrderByEnviadaEmDesc(u.getId()))));
     model.addAttribute("funcionarios",registry.employees().stream().filter(Employee::active).map(Employee::name).sorted().toList());
     return "item";
   }
-  @GetMapping("/movimentos") public String movementsPage(Model model){
+  @org.springframework.beans.factory.annotation.Autowired private br.com.estoque.application.port.out.StockMovementRepositoryPort movimentosRepo;
+  @GetMapping("/movimentos") public String movementsPage(@RequestParam(defaultValue="0") int offset,Model model){
     var data=dashboard.execute(); Map<Long,ProductView> products=productsById(data.products());
     Map<Long,String> modelos=nomesModelos();
-    model.addAttribute("pagina","movimentos");model.addAttribute("movimentos",data.movements().stream().map(m->movementView(m,products.get(m.productId()),modelos)).toList());
+    var paginaMovimentos=movimentosRepo.findRecent(20,Math.max(0,offset));
+    model.addAttribute("pagina","movimentos");model.addAttribute("movimentos",paginaMovimentos.stream().map(m->movementView(m,products.get(m.productId()),modelos)).toList());
+    model.addAttribute("offsetAtual",Math.max(0,offset));model.addAttribute("proximoOffset",Math.max(0,offset)+paginaMovimentos.size());model.addAttribute("temMaisMovimentos",paginaMovimentos.size()==20);
     model.addAttribute("produtos",products.values().stream().filter(ProductView::ativo).sorted(Comparator.comparing(ProductView::nome)).toList());
     model.addAttribute("motivos",Arrays.stream(MovementReason.values()).filter(r->r!=MovementReason.LEGADO&&r!=MovementReason.TRANSFERENCIA&&r!=MovementReason.REPOSICAO_FORNECEDOR&&r!=MovementReason.DEVOLUCAO_FUNCIONARIO).toList());
     model.addAttribute("todosMotivos",MovementReason.values());

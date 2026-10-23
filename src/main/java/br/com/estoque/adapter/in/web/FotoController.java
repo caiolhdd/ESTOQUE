@@ -25,6 +25,9 @@ public class FotoController {
   @PostMapping("/fotos/{id}/principal") public String primary(@PathVariable Long id,@RequestParam(required=false) String voltar,RedirectAttributes flash){
     return run(flash,localPath(voltar,"/"),"Foto principal alterada.",()->photos.makePrimary(id));
   }
+  @PostMapping("/fotos/{id}/editar") public String edit(@PathVariable Long id,@RequestParam MultipartFile arquivo,@RequestParam(required=false) String voltar,jakarta.servlet.http.HttpSession sessao,RedirectAttributes flash){
+    return run(flash,localPath(voltar,"/"),"Foto atualizada.",()->photos.replace(id,bytes(arquivo),(String)sessao.getAttribute("usuario")));
+  }
   @PostMapping("/fotos/{id}/excluir") public String delete(@PathVariable Long id,@RequestParam(required=false) String voltar,RedirectAttributes flash){
     return run(flash,localPath(voltar,"/"),"Foto excluída.",()->photos.delete(id));
   }
