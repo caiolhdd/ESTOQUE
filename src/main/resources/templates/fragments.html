@@ -10,12 +10,12 @@
   <link rel="stylesheet" th:href="@{/css/combobox.css}">
   <script>try{if(localStorage.getItem('sidebar')==='recolhida')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>
   <script th:src="@{/js/combobox.js(v='ui-20261023-7')}" defer></script>
-  <script th:src="@{/js/app.js(v='ui-20261023-7')}" defer></script>
+  <script th:src="@{/js/app.js(v='ui-20261026-1')}" defer></script>
 </head>
 <body>
 
 <th:block th:fragment="shell">
-  <th:block th:with="itens=${ {{'painel','/','Painel','grid','Operação'},{'estoque','/estoque','Estoque','box','Operação'},{'movimentos','/movimentos','Movimentações','arrows','Operação'},{'posses','/posses','Entregas a técnicos','briefcase','Saídas'},{'atendimentos','/atendimentos','Atendimentos','route','Saídas'},{'lote','/movimentos/lote?tipo=SAIDA','Saídas avulsas','arrows','Saídas'},{'recebimentos','/recebimentos','Recebimentos','inbox','Compras'},{'pendencias','/pendencias','Pendências','flag','Compras'},{'funcionarios','/funcionarios','Funcionários','users','Cadastros'},{'clientes','/clientes','Clientes','building','Cadastros'},{'tipos-atendimento','/tipos-atendimento','Tipos de atendimento','route','Cadastros'}} }">
+  <th:block th:with="itens=${ {{'painel','/','Painel','grid','Operação'},{'estoque','/estoque','Estoque','box','Operação'},{'movimentos','/movimentos','Movimentações','arrows','Operação'},{'posses','/posses','Entregas a técnicos','briefcase','Saídas'},{'atendimentos','/atendimentos','Atendimentos','route','Saídas'},{'lote','/movimentos/lote?tipo=SAIDA','Saídas avulsas','arrows','Saídas'},{'recebimentos','/recebimentos','Recebimentos','inbox','Compras'},{'pendencias','/pendencias','Pendências','flag','Compras'},{'funcionarios','/funcionarios','Funcionários','users','Cadastros'},{'clientes','/clientes','Clientes','building','Cadastros'},{'fabricantes','/fabricantes','Fabricantes','box','Cadastros'},{'categorias','/categorias','Categorias','grid','Cadastros'},{'tipos-atendimento','/tipos-atendimento','Tipos de atendimento','route','Cadastros'}} }">
   <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
     <div class="sidebar-header"><a class="brand" th:href="@{/}"><span class="brand-mark"><svg th:replace="~{fragments :: icon('box')}"></svg></span><span class="label">Armazém</span></a></div>
     <div class="sidebar-content">
@@ -120,12 +120,12 @@
     <div class="card-head"><h2 id="dlg-item-t">Novo item</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
     <form class="card-body form" method="post" th:action="@{/produtos}">
       <div class="field full"><label for="i-tipo">Tipo</label><select id="i-tipo" name="tipoItem"><option value="PECA">Peça (pode ser usada no cliente)</option><option value="FERRAMENTA">Ferramenta (sempre volta)</option><option value="EQUIPAMENTO">Equipamento (pode ficar instalado)</option></select></div>
-      <div class="field"><label for="i-cod">Código / SKU</label><input id="i-cod" name="codigo" maxlength="60" placeholder="Ex.: FER-001" required></div>
+      <div class="field"><label for="i-cod">Código / SKU <span class="hint">(opcional)</span></label><input id="i-cod" name="codigo" maxlength="60" placeholder="Em branco: gerado automaticamente"></div>
       <div class="field"><label for="i-nome">Nome</label><input id="i-nome" name="nome" maxlength="160" required></div>
       <div class="field" data-pick-or-new><label for="i-fab">Fabricante</label>
         <select id="i-fab" aria-label="Fabricante"><option value="">Sem fabricante</option><option th:each="f:${fabricantes}" th:value="${f.name}" th:text="${f.name}"></option><option value="__novo__">+ Novo fabricante…</option></select>
         <input name="fabricante" maxlength="80" autocomplete="off" placeholder="Nome do novo fabricante" aria-label="Nome do novo fabricante" hidden></div>
-      <div class="field"><label for="i-cat">Categoria <span class="hint">(opcional)</span></label><input id="i-cat" name="categoria" maxlength="100"></div>
+      <div class="field" data-pick-or-new><label for="i-cat">Categoria</label><select id="i-cat" aria-label="Categoria"><option value="">Sem categoria</option><option th:each="c:${categorias}" th:value="${c}" th:text="${c}"></option><option value="__novo__">+ Nova categoria…</option></select><input name="categoria" maxlength="100" autocomplete="off" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" hidden></div>
       <div class="field"><label for="i-un">Unidade</label><select id="i-un" name="unidade"><option value="UN">Unidade (UN)</option><option value="CX">Caixa (CX)</option><option value="PCT">Pacote (PCT)</option><option value="KG">Quilograma (KG)</option><option value="L">Litro (L)</option><option value="M">Metro (M)</option></select></div>
       <div class="field full"><label for="i-min">Nível mínimo</label><input id="i-min" name="estoqueMinimo" type="number" step="0.01" min="0" value="0"><span class="sub">Avisa no painel quando o saldo chegar a este nível.</span></div>
       <label class="field full check"><input type="checkbox" name="controlaSerie" value="true"> Controlar unidades por número de série</label>

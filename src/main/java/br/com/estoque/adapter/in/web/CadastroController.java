@@ -1,9 +1,16 @@
 package br.com.estoque.adapter.in.web;
 
+import br.com.estoque.adapter.out.persistence.CategoriaJpaEntity;
 import br.com.estoque.adapter.out.persistence.ServiceTypeJpaEntity;
+import br.com.estoque.adapter.out.persistence.SpringDataCategoriaRepository;
+import br.com.estoque.adapter.out.persistence.SpringDataProductRepository;
+import org.springframework.transaction.support.TransactionTemplate;
 import br.com.estoque.adapter.out.persistence.ServicoAuditoria;
 import br.com.estoque.adapter.out.persistence.SpringDataServiceTypeRepository;
+import br.com.estoque.application.port.in.CatalogQuery;
 import br.com.estoque.application.port.in.ManageRegistryUseCase;
+import br.com.estoque.application.port.out.ManufacturerRepositoryPort;
+import br.com.estoque.domain.catalog.Manufacturer;
 import br.com.estoque.domain.people.Client;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -11,15 +18,21 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static br.com.estoque.adapter.in.web.TelaViews.*;
 import static br.com.estoque.adapter.in.web.WebActions.run;
 
-/** Cadastros simples: funcionários, clientes e tipos de atendimento. */
+/** Cadastros simples: funcionários, clientes, fabricantes, categorias e tipos de atendimento. */
 @Controller
 public class CadastroController {
   private final ManageRegistryUseCase registry; private final SpringDataServiceTypeRepository serviceTypes; private final ServicoAuditoria auditoria; private final TelaViews telas;
-  public CadastroController(ManageRegistryUseCase registry,SpringDataServiceTypeRepository serviceTypes,ServicoAuditoria auditoria,TelaViews telas){this.registry=registry;this.serviceTypes=serviceTypes;this.auditoria=auditoria;this.telas=telas;}
+  private final ManufacturerRepositoryPort fabricantes; private final CatalogQuery catalog;
+  private final SpringDataCategoriaRepository categorias; private final SpringDataProductRepository produtosRepo; private final TransactionTemplate tx;
+  public CadastroController(ManageRegistryUseCase registry,SpringDataServiceTypeRepository serviceTypes,ServicoAuditoria auditoria,TelaViews telas,ManufacturerRepositoryPort fabricantes,CatalogQuery catalog,
+                            SpringDataCategoriaRepository categorias,SpringDataProductRepository produtosRepo,TransactionTemplate tx){
+    this.registry=registry;this.serviceTypes=serviceTypes;this.auditoria=auditoria;this.telas=telas;this.fabricantes=fabricantes;this.catalog=catalog;this.categorias=categorias;this.produtosRepo=produtosRepo;this.tx=tx;
+  }
 
   @GetMapping("/funcionarios") public String employees(Model model){
     List<CallView> calls=telas.callViews(telas.produtos());
@@ -36,6 +49,57 @@ public class CadastroController {
   @PostMapping("/clientes") public String createClient(@RequestParam String nome,@RequestParam(required=false) String documento,@RequestParam(required=false) String endereco,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"/clientes","Cliente cadastrado.",()->registry.createClient(nome,documento,endereco,telefone));}
   @PostMapping("/clientes/{id}") public String updateClient(@PathVariable Long id,@RequestParam String nome,@RequestParam(required=false) String documento,@RequestParam(required=false) String endereco,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"/clientes","Cliente atualizado.",()->registry.updateClient(id,nome,documento,endereco,telefone));}
   @PostMapping("/clientes/{id}/excluir") public String deleteClient(@PathVariable Long id,RedirectAttributes flash){return run(flash,"/clientes","Cliente excluído.",()->{registry.deleteClient(id);return null;});}
+
+  @GetMapping("/fabricantes") public String manufacturers(Model model){
+    model.addAttribute("pagina","fabricantes");
+    model.addAttribute("fabricantes",fabricantes.findAll().stream().sorted(Comparator.comparing(Manufacturer::name)).toList());
+    model.addAttribute("itensPorFabricante",catalog.products().stream().filter(p->p.manufacturer()!=null).collect(Collectors.groupingBy(p->p.manufacturer().id(),Collectors.counting())));
+    return "fabricantes";
+  }
+  @PostMapping("/fabricantes") public String createManufacturer(@RequestParam String nome,RedirectAttributes flash){
+    return run(flash,"/fabricantes","Fabricante cadastrado.",()->{if(fabricantes.findByName(Manufacturer.normalize(nome)).isPresent())throw new IllegalArgumentException("Já existe o fabricante "+Manufacturer.normalize(nome)+".");return fabricantes.save(new Manufacturer(null,nome));});
+  }
+  /** Renomear vale para todos os itens desse fabricante. */
+  @PostMapping("/fabricantes/{id}") public String renameManufacturer(@PathVariable Long id,@RequestParam String nome,HttpSession sessao,RedirectAttributes flash){
+    return run(flash,"/fabricantes","Fabricante renomeado.",()->{
+      var antigo=fabricantes.findAll().stream().filter(f->f.id().equals(id)).findFirst().orElseThrow(()->new IllegalArgumentException("Fabricante não encontrado."));
+      var outro=fabricantes.findByName(Manufacturer.normalize(nome));
+      if(outro.isPresent()&&!outro.get().id().equals(id))throw new IllegalArgumentException("Já existe o fabricante "+outro.get().name()+".");
+      auditoria.registrar((Long)sessao.getAttribute("usuarioId"),"fabricante",id,"nome",antigo.name(),Manufacturer.normalize(nome));
+      return fabricantes.save(new Manufacturer(id,nome));
+    });
+  }
+
+  @GetMapping("/categorias") public String categories(Model model){
+    // Categorias que só existem nos itens (cadastradas antes desta tela) entram na lista ao abrir.
+    var cadastradas=categorias.findAll().stream().map(c->c.getNome().toLowerCase()).collect(Collectors.toSet());
+    telas.categorias().stream().filter(c->!cadastradas.contains(c.toLowerCase())).forEach(c->categorias.save(new CategoriaJpaEntity(c)));
+    model.addAttribute("pagina","categorias");model.addAttribute("categorias",categorias.findAllByOrderByNomeAsc());
+    model.addAttribute("itensPorCategoria",catalog.products().stream().filter(p->p.category()!=null&&!p.category().isBlank()).collect(Collectors.groupingBy(p->p.category().trim().toLowerCase(),Collectors.counting())));
+    return "categorias";
+  }
+  @PostMapping("/categorias") public String createCategory(@RequestParam String nome,RedirectAttributes flash){
+    return run(flash,"/categorias","Categoria cadastrada.",()->{if(nome.isBlank())throw new IllegalArgumentException("Informe o nome.");if(categorias.findByNomeIgnoreCase(nome.trim()).isPresent())throw new IllegalArgumentException("Já existe a categoria "+nome.trim()+".");return categorias.save(new CategoriaJpaEntity(nome));});
+  }
+  /** Renomear vale para todos os itens da categoria, na mesma transação. */
+  @PostMapping("/categorias/{id}") public String renameCategory(@PathVariable Long id,@RequestParam String nome,HttpSession sessao,RedirectAttributes flash){
+    return run(flash,"/categorias","Categoria renomeada.",()->tx.execute(st->{
+      if(nome.isBlank())throw new IllegalArgumentException("Informe o nome.");
+      var c=categorias.findById(id).orElseThrow(()->new IllegalArgumentException("Categoria não encontrada."));
+      var outra=categorias.findByNomeIgnoreCase(nome.trim());
+      if(outra.isPresent()&&!outra.get().getId().equals(id))throw new IllegalArgumentException("Já existe a categoria "+outra.get().getNome()+".");
+      String antigo=c.getNome();c.renomear(nome);categorias.save(c);produtosRepo.renomearCategoria(antigo.trim(),nome.trim());
+      auditoria.registrar((Long)sessao.getAttribute("usuarioId"),"categoria",id,"nome",antigo,nome.trim());
+      return c;
+    }));
+  }
+  @PostMapping("/categorias/{id}/excluir") public String deleteCategory(@PathVariable Long id,RedirectAttributes flash){
+    return run(flash,"/categorias","Categoria excluída.",()->{
+      var c=categorias.findById(id).orElseThrow(()->new IllegalArgumentException("Categoria não encontrada."));
+      if(catalog.products().stream().anyMatch(p->p.category()!=null&&p.category().trim().equalsIgnoreCase(c.getNome())))throw new IllegalArgumentException("Há itens nesta categoria. Mude a categoria deles antes de excluir.");
+      categorias.delete(c);return null;
+    });
+  }
 
   @GetMapping("/tipos-atendimento") public String serviceTypes(Model model){model.addAttribute("pagina","tipos-atendimento");model.addAttribute("tipos",serviceTypes.findByAtivoTrueOrderByNomeAsc());return "tipos-atendimento";}
   @PostMapping("/tipos-atendimento") public String createServiceType(@RequestParam String nome,HttpSession sessao,RedirectAttributes flash){

@@ -24,7 +24,7 @@ public final class GerenciarProdutoService implements GerenciarProdutoUseCase {
   @Override public Product atualizar(Long id, Dados dados) {
     return transacoes.required(() -> {
       Product atual = produtos.findById(id).orElseThrow(() -> new IllegalArgumentException("Item não encontrado."));
-      String codigo = obrigatorio(dados.codigo(), "Código / SKU");
+      String codigo = dados.codigo() == null || dados.codigo().isBlank() ? atual.sku() : dados.codigo().trim();
       if (!codigo.equalsIgnoreCase(atual.sku()) && produtos.existsBySku(codigo)) {
         throw new DuplicateSkuException(codigo);
       }

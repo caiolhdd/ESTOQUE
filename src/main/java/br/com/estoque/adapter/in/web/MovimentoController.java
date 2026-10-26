@@ -50,7 +50,7 @@ public class MovimentoController {
     return run(flash,"/movimentos","Movimento registrado e saldo atualizado.",()->registerMovement.execute(new RegisterStockMovementUseCase.Command(form.productId(),form.type(),form.reason(),form.quantity(),form.responsible(),null,form.originDestination(),form.document(),form.note(),form.type()==MovementType.ENTRADA?form.condicao():null)));
   }
   @GetMapping("/movimentos/lote") public String lotePage(@RequestParam(defaultValue="SAIDA") MovementType tipo,Model model){
-    model.addAttribute("pagina",tipo==MovementType.SAIDA?"lote":"movimentos");model.addAttribute("tipo",tipo);model.addAttribute("fabricantes",catalog.manufacturers());
+    model.addAttribute("pagina",tipo==MovementType.SAIDA?"lote":"movimentos");model.addAttribute("tipo",tipo);model.addAttribute("fabricantes",catalog.manufacturers());model.addAttribute("categorias",telas.categorias());
     model.addAttribute("produtos",dashboard.execute().products().stream().filter(Product::active).map(TelaViews::view).sorted(Comparator.comparing(ProductView::nome)).toList());
     model.addAttribute("motivos",Arrays.stream(MovementReason.values()).filter(m->m!=MovementReason.LEGADO&&!StockMovement.involvesEmployee(m)).toList());
     model.addAttribute("funcionarios",telas.nomesFuncionariosAtivos());

@@ -14,6 +14,19 @@ import br.com.estoque.adapter.out.persistence.*; import br.com.estoque.applicati
       validarSaldo(produtoId,modeloId,0);
       var u=new UnidadeSerializadaJpaEntity(produtoId,serie);u.definirModelo(modeloId);u=unidades.save(u);
       auditoria.registrar((Long)sessao.getAttribute("usuarioId"),"unidade_serializada",u.getId(),"cadastro",null,serie+" · "+nomeModelo(modeloId));return u;});}
+  @org.springframework.beans.factory.annotation.Autowired private org.springframework.transaction.support.TransactionTemplate tx;
+  /** Vários números de série de uma vez para unidades que já estão no saldo; se um falhar, nenhum é gravado. */
+  @PostMapping("/estoque/{produtoId}/unidades/varias") public String cadastrarVarias(@PathVariable Long produtoId,@RequestParam String series,@RequestParam(required=false) Long modeloId,HttpSession sessao,org.springframework.web.servlet.mvc.support.RedirectAttributes flash){
+    var lista=java.util.Arrays.stream(series.split("[\r\n,;]+")).map(String::trim).filter(s->!s.isEmpty()).toList();
+    return WebActions.run(flash,"/estoque/"+produtoId+"#unidades",lista.size()+" número(s) de série cadastrado(s).",()->tx.execute(st->{
+      if(lista.isEmpty())throw new IllegalArgumentException("Informe pelo menos um número de série.");
+      if(new java.util.HashSet<>(lista.stream().map(s->s.toUpperCase(Locale.ROOT)).toList()).size()<lista.size())throw new IllegalArgumentException("Há número de série repetido na lista.");
+      for(String numero:lista){String serie=serie(numero);
+        if(unidades.existsByProdutoIdAndNumeroSerieIgnoreCase(produtoId,serie))throw new IllegalArgumentException("O número de série "+serie+" já está cadastrado neste item.");
+        validarSaldo(produtoId,modeloId,0);
+        var u=new UnidadeSerializadaJpaEntity(produtoId,serie);u.definirModelo(modeloId);u=unidades.save(u);
+        auditoria.registrar((Long)sessao.getAttribute("usuarioId"),"unidade_serializada",u.getId(),"cadastro",null,serie+" · "+nomeModelo(modeloId));}
+      return null;}));}
   @PostMapping("/unidades/{id}") public String editar(@PathVariable Long id,@RequestParam String numeroSerie,@RequestParam(required=false) Long modeloId,HttpSession sessao,org.springframework.web.servlet.mvc.support.RedirectAttributes flash){
     var u=unidades.findById(id).orElseThrow();
     return WebActions.run(flash,"/unidades/"+id,"Unidade atualizada.",()->{String serie=serie(numeroSerie);Long usuario=(Long)sessao.getAttribute("usuarioId");

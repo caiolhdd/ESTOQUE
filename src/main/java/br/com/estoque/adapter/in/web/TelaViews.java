@@ -24,16 +24,20 @@ public class TelaViews {
   private final PhotoUseCase photos;
   private final GerenciarModeloProdutoUseCase gerenciarModelo;
   private final SpringDataUnidadeSerializadaRepository unidades;
+  private final CatalogQuery catalog;
+  private final br.com.estoque.adapter.out.persistence.SpringDataCategoriaRepository categoriasRepo;
 
   public TelaViews(GetDashboardUseCase dashboard,ManageRegistryUseCase registry,FieldServiceUseCase fieldService,PhotoUseCase photos,
-                   GerenciarModeloProdutoUseCase gerenciarModelo,SpringDataUnidadeSerializadaRepository unidades){
-    this.dashboard=dashboard;this.registry=registry;this.fieldService=fieldService;this.photos=photos;this.gerenciarModelo=gerenciarModelo;this.unidades=unidades;
+                   GerenciarModeloProdutoUseCase gerenciarModelo,SpringDataUnidadeSerializadaRepository unidades,CatalogQuery catalog,br.com.estoque.adapter.out.persistence.SpringDataCategoriaRepository categoriasRepo){
+    this.dashboard=dashboard;this.registry=registry;this.fieldService=fieldService;this.photos=photos;this.gerenciarModelo=gerenciarModelo;this.unidades=unidades;this.catalog=catalog;this.categoriasRepo=categoriasRepo;
   }
 
   /** Todos os itens por id, a partir do painel atual. */
   Map<Long,ProductView> produtos(){return productsById(dashboard.execute().products());}
   static Map<Long,ProductView> productsById(List<Product> products){return products.stream().map(TelaViews::view).collect(Collectors.toMap(ProductView::id,Function.identity()));}
   static List<ProductView> ativosPorNome(Map<Long,ProductView> products){return products.values().stream().filter(ProductView::ativo).sorted(Comparator.comparing(ProductView::nome)).toList();}
+  /** Categorias cadastradas mais as que algum item já usa: a lista de escolha do cadastro e do filtro. */
+  List<String> categorias(){return java.util.stream.Stream.concat(categoriasRepo.findAll().stream().map(c->c.getNome()),catalog.products().stream().map(Product::category)).filter(Objects::nonNull).map(String::trim).filter(c->!c.isEmpty()).collect(Collectors.toMap(String::toLowerCase,c->c,(a,b)->a)).values().stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();}
   List<Employee> funcionariosAtivos(){return registry.employees().stream().filter(Employee::active).sorted(Comparator.comparing(Employee::name)).toList();}
   List<String> nomesFuncionariosAtivos(){return funcionariosAtivos().stream().map(Employee::name).toList();}
 

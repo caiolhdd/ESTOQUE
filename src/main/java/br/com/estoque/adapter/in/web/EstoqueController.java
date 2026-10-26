@@ -44,7 +44,7 @@ public class EstoqueController {
   @GetMapping("/estoque") public String stock(Model model){
     model.addAttribute("pagina","estoque");model.addAttribute("produtos",dashboard.execute().products().stream().map(TelaViews::view).sorted(Comparator.comparing(ProductView::nome)).toList());
     model.addAttribute("fotosPrincipais",photos.primaryIds(Photo.OwnerType.ITEM));model.addAttribute("fabricantes",catalog.manufacturers());
-    model.addAttribute("categorias",catalog.products().stream().map(Product::category).filter(Objects::nonNull).map(String::trim).filter(c->!c.isEmpty()).distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList());
+    model.addAttribute("categorias",telas.categorias());
     return "estoque";
   }
   @GetMapping("/estoque/{id}") public String item(@PathVariable Long id,Model model){
@@ -54,7 +54,7 @@ public class EstoqueController {
     Map<Long,String> modelos=telas.nomesModelos();
     model.addAttribute("movimentos",data.movements().stream().filter(m->m.productId().equals(id)).limit(30).map(m->movementView(m,p,modelos)).toList());
     model.addAttribute("fotos",photos.of(new Photo.Owner(Photo.OwnerType.ITEM,id)));
-    model.addAttribute("fabricantes",catalog.manufacturers());
+    model.addAttribute("fabricantes",catalog.manufacturers());model.addAttribute("categorias",telas.categorias());
     model.addAttribute("tiposItem",ItemKind.values());
     model.addAttribute("modelos",gerenciarModelo.listar(id));
     var unidadesDoProduto=unidades.findByProdutoIdOrderByNumeroSerieAsc(id);
@@ -64,7 +64,7 @@ public class EstoqueController {
     return "item";
   }
 
-  @GetMapping("/produtos/novo") public String newProductPage(Model model){model.addAttribute("pagina","estoque");model.addAttribute("fabricantes",catalog.manufacturers());model.addAttribute("funcionarios",telas.nomesFuncionariosAtivos());return "produto-novo";}
+  @GetMapping("/produtos/novo") public String newProductPage(Model model){model.addAttribute("pagina","estoque");model.addAttribute("fabricantes",catalog.manufacturers());model.addAttribute("categorias",telas.categorias());model.addAttribute("funcionarios",telas.nomesFuncionariosAtivos());return "produto-novo";}
   /** Cadastro e saldo inicial (com séries) numa só transação: se a entrada falhar, o item também não fica cadastrado. */
   @PostMapping("/produtos/novo") public String createProductWithStock(@ModelAttribute ProductForm form,@RequestParam(required=false) BigDecimal quantidade,@RequestParam(required=false) String custo,@RequestParam(required=false) String series,
                                                                       @RequestParam(required=false) String responsavel,@RequestParam LocalDate data,@RequestParam LocalTime hora,@RequestParam(defaultValue="false") boolean continuar,RedirectAttributes flash){
@@ -105,6 +105,13 @@ public class EstoqueController {
       auditoria.registrar((Long)sessao.getAttribute("usuarioId"),form.modeloId()==null?"produto":"modelo_produto",form.modeloId()==null?id:form.modeloId(),"estoque_atual",anterior.toString(),String.valueOf(form.saldoDesejado()));
       return ajustarSaldo.ajustar(new AjustarSaldoUseCase.Command(id,form.modeloId(),form.saldoDesejado(),form.data(),form.hora(),form.responsavel(),form.observacao()));
     });
+  }
+
+  /** Entrada pela página do item: quantidade ou números de série (a quantidade acompanha), lançada como lote de um item. */
+  @PostMapping("/estoque/{id}/entrada") public String addStock(@PathVariable Long id,@RequestParam MovementReason motivo,@RequestParam(required=false) BigDecimal quantidade,@RequestParam(required=false) Long modeloId,@RequestParam(required=false) String custo,
+                                                         @RequestParam(required=false) String series,@RequestParam String responsavel,@RequestParam LocalDate data,@RequestParam LocalTime hora,@RequestParam(required=false) String documento,RedirectAttributes flash){
+    var linha=new MovimentarLoteUseCase.Linha(id,modeloId,quantidade,custo==null||custo.isBlank()?null:new BigDecimal(custo.replace(",",".")),series==null||series.isBlank()?List.of():Arrays.asList(series.split("[\r\n,;]+")));
+    return run(flash,"/estoque/"+id,"Entrada registrada.",()->lote.executar(new MovimentarLoteUseCase.Command(MovementType.ENTRADA,motivo,LocalDateTime.of(data,hora),responsavel,null,documento,null,List.of(linha))));
   }
 
   public record ProductForm(String codigo,String nome,String categoria,String unidade,BigDecimal estoqueMinimo,ItemKind tipoItem,Boolean controlaSerie,String fabricante){

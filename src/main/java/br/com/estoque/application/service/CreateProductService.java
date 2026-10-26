@@ -5,10 +5,12 @@ public final class CreateProductService implements CreateProductUseCase {
   public CreateProductService(ProductRepositoryPort products,ManufacturerRepositoryPort manufacturers,TransactionBoundary transactions){this.products=products;this.manufacturers=manufacturers;this.transactions=transactions;}
   @Override public Product execute(Command command){return transactions.required(()->{
     if(command==null) throw new IllegalArgumentException("Dados do produto são obrigatórios.");
-    String sku=required(command.sku(),"SKU"); if(products.existsBySku(sku)) throw new DuplicateSkuException(sku);
+    String sku=command.sku()==null||command.sku().isBlank()?proximoCodigo():command.sku().trim(); if(products.existsBySku(sku)) throw new DuplicateSkuException(sku);
     Product product=Product.create(sku,command.name(),command.category(),command.unit(),command.minimumStock(),command.kind(),command.serialized(),manufacturer(command.manufacturer()));
     return products.save(product);
   });}
+  /** Código não é obrigatório: sem código, o item recebe o próximo ITEM-0001 livre. */
+  private String proximoCodigo(){for(int n=products.findAll().size()+1;;n++){String c=String.format("ITEM-%04d",n);if(!products.existsBySku(c))return c;}}
   /** Reaproveita o fabricante com o mesmo nome; cria só se ainda não existir. Vazio = sem fabricante. */
   private Manufacturer manufacturer(String name){
     if(name==null||name.isBlank())return null;

@@ -1,0 +1,9 @@
+<!doctype html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Fabricantes')}"></head><body><th:block th:replace="~{fragments :: shell}"></th:block><div class="main"><main class="page">
+<div class="page-head"><div><h1>Fabricantes</h1><p>Marcas usadas no cadastro dos itens. O nome fica em maiúsculas para "Came" e "CAME" serem o mesmo.</p></div></div><th:block th:replace="~{fragments :: flash}"></th:block>
+<section class="card" style="margin-bottom:18px"><div class="card-head"><h2>Novo fabricante</h2></div><form class="card-body form" method="post" th:action="@{/fabricantes}" autocomplete="off"><div class="field"><label for="fab-nome">Nome</label><input id="fab-nome" name="nome" maxlength="80" required placeholder="Ex.: CONTROL ID"></div><div class="form-actions"><button class="btn" type="submit">Cadastrar fabricante</button></div></form></section>
+<section class="card"><div class="card-head"><h2>Fabricantes cadastrados</h2></div><div class="table-wrap"><table class="responsive data-table"><thead><tr><th>Nome</th><th class="num">Itens</th><th>Ações</th></tr></thead><tbody>
+  <tr th:each="f:${fabricantes}"><td class="strong" th:text="${f.name}"></td><td data-label="Itens" class="num" th:text="${itensPorFabricante.getOrDefault(f.id, 0L)}">0</td>
+    <td><details><summary class="btn ghost sm">Renomear</summary><form class="inline-form" method="post" th:action="@{/fabricantes/{id}(id=${f.id})}"><input name="nome" th:value="${f.name}" maxlength="80" required aria-label="Novo nome"><button class="btn ghost sm" type="submit">Salvar</button></form></details></td></tr>
+  <tr th:if="${fabricantes.isEmpty()}"><td colspan="3" class="empty">Nenhum fabricante cadastrado.</td></tr>
+</tbody></table></div></section>
+</main></div></body></html>

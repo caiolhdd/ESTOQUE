@@ -38,6 +38,7 @@ document.querySelectorAll('.tabs[data-scope]').forEach(tabs=>{
 document.querySelectorAll('select[data-filter-field]').forEach(sel=>{
   const s=scopeOf(sel.dataset.scope), field=sel.dataset.filterField;
   sel.addEventListener('change',()=>{const v=sel.value;s.tests[field]=el=>!v||(el.dataset[field]||'')===v;applyFilters(s);});
+  if(sel.value)sel.dispatchEvent(new Event('change')); // filtro já escolhido pela URL (ex.: /estoque?categoria=X)
 });
 
 // Tabela de dados (padrão shadcn data-table): ordenar pelo cabeçalho, escolher colunas e paginar.
