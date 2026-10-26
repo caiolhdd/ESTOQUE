@@ -43,7 +43,7 @@ public class MovimentoController {
     model.addAttribute("clientes",registry.clients().stream().map(Client::name).sorted().toList());
     model.addAttribute("fornecedores",receiving.suppliers().stream().map(s->s.name()).sorted().toList());
     // Origens/destinos que já aparecem no histórico: base do filtro "saídas para o cliente X".
-    model.addAttribute("locais",data.movements().stream().map(StockMovement::originDestination).filter(Objects::nonNull).map(String::trim).filter(s->!s.isEmpty()).distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList());
+    model.addAttribute("locais",locais(data.movements()));
     return "movimentos";
   }
   @PostMapping("/movimentos") public String registerMovement(@ModelAttribute MovementForm form,RedirectAttributes flash){
@@ -55,6 +55,10 @@ public class MovimentoController {
     model.addAttribute("motivos",telas.motivos(tipo));
     model.addAttribute("funcionarios",telas.nomesFuncionariosAtivos());
     model.addAttribute("modelos",gerenciarModelo.listarTodos());model.addAttribute("disponiveis",telas.seriesEmEstoque());
+    List<String> clientes=registry.clients().stream().map(Client::name).sorted(String.CASE_INSENSITIVE_ORDER).toList(),fornecedores=receiving.suppliers().stream().map(s->s.name()).sorted(String.CASE_INSENSITIVE_ORDER).toList();
+    model.addAttribute("clientes",clientes);model.addAttribute("fornecedores",fornecedores);
+    // "Outros locais": destinos já digitados antes que não são cliente nem fornecedor.
+    model.addAttribute("locais",locais(dashboard.execute().movements()).stream().filter(l->clientes.stream().noneMatch(l::equalsIgnoreCase)&&fornecedores.stream().noneMatch(l::equalsIgnoreCase)).toList());
     return "movimento-lote";
   }
   @PostMapping("/movimentos/lote") public String registrarLote(@RequestParam MovementType tipo,@RequestParam(required=false) Long motivoId,@RequestParam LocalDate data,@RequestParam LocalTime hora,@RequestParam String responsavel,@RequestParam(required=false) String origemDestino,@RequestParam(required=false) String documento,@RequestParam(required=false) String observacao,
@@ -66,6 +70,7 @@ public class MovimentoController {
     String r=run(flash,"/movimentos",ok,()->{var motivo=telas.motivo(motivoId,tipo);var feitos=lote.executar(new MovimentarLoteUseCase.Command(tipo,motivo.getBase(),LocalDateTime.of(data,hora),responsavel,origemDestino,documento,observacao,linhas));telas.nomearMotivo(feitos,motivo.getNome());return feitos;});
     return flash.getFlashAttributes().containsKey("erro")?"redirect:/movimentos/lote?tipo="+tipo:r;
   }
+  private static List<String> locais(List<StockMovement> movimentos){return movimentos.stream().map(StockMovement::originDestination).filter(Objects::nonNull).map(String::trim).filter(s->!s.isEmpty()).distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();}
   /** Campos vazios de linhas paralelas chegam como "": tratados como não informados. */
   private static String valor(List<String> l,int i){return l==null||i>=l.size()||l.get(i)==null||l.get(i).isBlank()?null:l.get(i).trim();}
 

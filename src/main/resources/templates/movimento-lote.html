@@ -21,7 +21,13 @@
         <div class="field"><label>Hora</label><input name="hora" type="time" required th:value="${#temporals.format(#temporals.createNow(),'HH:mm')}"></div>
         <div class="field"><label>Motivo</label><select name="motivoId" required><option th:each="m:${motivos}" th:value="${m.id}" th:text="${m.nome}"></option></select></div>
         <div class="field"><label>Responsável</label><select name="responsavel" required data-combobox><option value="">Selecione o funcionário</option><option th:each="f:${funcionarios}" th:value="${f}" th:text="${f}"></option></select></div>
-        <div class="field"><label th:text="${tipo.name() == 'ENTRADA'} ? 'Origem (fornecedor, cliente ou local)' : 'Destino (cliente ou local)'">Destino</label><input name="origemDestino" maxlength="160"></div>
+        <div class="field" data-pick-or-new><label for="l-od" th:text="${tipo.name() == 'ENTRADA'} ? 'Origem (fornecedor, cliente ou local)' : 'Destino (cliente ou local)'">Destino</label>
+          <select id="l-od" data-combobox th:aria-label="${tipo.name() == 'ENTRADA'} ? 'Origem' : 'Destino'"><option value="">Não informado</option>
+            <optgroup label="Clientes" th:unless="${clientes.isEmpty()}"><option th:each="c:${clientes}" th:value="${c}" th:text="${c}"></option></optgroup>
+            <optgroup label="Fornecedores" th:unless="${fornecedores.isEmpty()}"><option th:each="f:${fornecedores}" th:value="${f}" th:text="${f}"></option></optgroup>
+            <optgroup label="Outros locais já usados" th:unless="${locais.isEmpty()}"><option th:each="l:${locais}" th:value="${l}" th:text="${l}"></option></optgroup>
+            <option value="__novo__">+ Outro local…</option></select>
+          <input name="origemDestino" maxlength="160" autocomplete="off" placeholder="Digite o local" aria-label="Outro local" hidden></div>
         <div class="field"><label>Documento <span class="hint">(opcional)</span></label><input name="documento" maxlength="100" placeholder="Pedido, romaneio, pacote"></div>
         <div class="field full"><label>Observação <span class="hint">(opcional)</span></label><input name="observacao" maxlength="400"></div>
       </div>
