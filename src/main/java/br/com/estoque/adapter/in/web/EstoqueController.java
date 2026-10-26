@@ -49,6 +49,14 @@ public class EstoqueController {
     model.addAttribute("categorias",telas.categorias());
     return "estoque";
   }
+  /** Planilha com todos os itens (ativos e inativos), saldo e valor em estoque. */
+  @GetMapping("/estoque/exportar.csv") public org.springframework.http.ResponseEntity<byte[]> exportStock(){
+    Map<Long,String> apelidos=new ApelidosNasTelas(produtosRepo).apelidos();
+    var linhas=dashboard.execute().products().stream().map(TelaViews::view).sorted(Comparator.comparing(ProductView::nome,String.CASE_INSENSITIVE_ORDER)).map(p->Arrays.<Object>asList(
+      p.codigo(),p.nome(),apelidos.get(p.id()),p.fabricante(),p.categoria(),new Formats().kind(p.tipoItem()),p.unidade(),p.estoqueAtual(),p.estoqueMinimo(),p.repor()?"Sim":"Não",
+      p.custoMedio(),p.estoqueAtual().multiply(p.custoMedio()).setScale(2,java.math.RoundingMode.HALF_UP),p.controlaSerie()?"Sim":"Não",p.ativo()?"Sim":"Não")).toList();
+    return Csv.arquivo("estoque-"+LocalDate.now()+".csv",List.of("Código","Nome","Outros nomes","Fabricante","Categoria","Tipo","Unidade","Saldo","Nível mínimo","Repor","Custo médio","Valor em estoque","Controla série","Ativo"),linhas);
+  }
   @GetMapping("/estoque/{id}") public String item(@PathVariable Long id,Model model){
     var data=dashboard.execute(); Map<Long,ProductView> products=productsById(data.products());
     ProductView p=Optional.ofNullable(products.get(id)).orElseThrow(()->new ResponseStatusException(NOT_FOUND));

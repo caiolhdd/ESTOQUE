@@ -47,6 +47,18 @@ public class MovimentoController {
     model.addAttribute("outrosLocais",outrosLocais(data.movements()));
     return "movimentos";
   }
+  /** Planilha com todas as movimentações (não só as 20 da tela), da mais recente para a mais antiga. */
+  @GetMapping("/movimentos/exportar.csv") public org.springframework.http.ResponseEntity<byte[]> exportMovements(){
+    var data=dashboard.execute();Map<Long,ProductView> products=productsById(data.products());Map<Long,String> modelos=telas.nomesModelos();Map<Long,String> motivosNomes=telas.nomesMotivos();var fmt=new Formats();
+    var hora=java.time.format.DateTimeFormatter.ofPattern("HH:mm");var dia=java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    var linhas=data.movements().stream().map(m->movementView(m,products.get(m.productId()),modelos,motivosNomes)).map(x->Arrays.<Object>asList(
+      x.realizadoEm()==null?null:x.realizadoEm().format(dia),x.realizadoEm()==null?null:x.realizadoEm().format(hora),x.tipo()==MovementType.ENTRADA?"Entrada":"Saída",canal(x),
+      x.motivoNome()!=null?x.motivoNome():fmt.reason(x.motivo()),x.produto()==null?null:x.produto().codigo(),x.produto()==null?null:x.produto().nome(),x.modelo(),x.quantidade(),x.produto()==null?null:x.produto().unidade(),
+      x.responsavel(),x.funcionario(),x.origemDestino(),x.documento(),x.observacao(),x.condicao()==null?null:x.condicao().name())).toList();
+    return Csv.arquivo("movimentacoes-"+LocalDate.now()+".csv",List.of("Data","Hora","Operação","Tipo de saída","Motivo","Código","Item","Modelo","Quantidade","Unidade","Responsável (estoque)","Técnico/funcionário","Origem/destino","Documento","Observação","Condição"),linhas);
+  }
+  /** Mesma regra da etiqueta da tela: atendimento, entrega (motivo de técnico) ou avulsa. */
+  private static String canal(MovementView x){return x.atendimentoId()!=null?"Atendimento":StockMovement.involvesEmployee(x.motivo())?"Entrega":x.tipo()==MovementType.SAIDA?"Avulsa":"";}
   @PostMapping("/movimentos") public String registerMovement(@ModelAttribute MovementForm form,RedirectAttributes flash){
     return run(flash,"/movimentos","Movimento registrado e saldo atualizado.",()->{var motivo=telas.motivo(form.motivoId(),form.type());var feito=registerMovement.execute(new RegisterStockMovementUseCase.Command(form.productId(),form.type(),motivo.getBase(),form.quantity(),form.responsible(),null,form.originDestination(),form.document(),form.note(),form.type()==MovementType.ENTRADA?form.condicao():null));telas.nomearMotivo(List.of(feito),motivo.getNome());return feito;});
   }

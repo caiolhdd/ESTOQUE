@@ -23,7 +23,7 @@ for (const url of telas) {
 test('itens, entregas e técnicos criados pelo fluxo abrem sem erro', async ({ page }) => {
   for (const lista of ['/estoque', '/funcionarios']) {
     await page.goto(lista);
-    const links = await page.locator(lista === '/estoque' ? 'a[href^="/estoque/"]' : 'a[href^="/funcionarios/"]').evaluateAll(as => [...new Set(as.map(a => a.getAttribute('href')))].slice(0, 5));
+    const links = await page.locator(lista === '/estoque' ? 'a[href^="/estoque/"]' : 'a[href^="/funcionarios/"]').evaluateAll(as => [...new Set(as.map(a => a.getAttribute('href')).filter(h => /\/\d+$/.test(h)))].slice(0, 5));
     for (const href of links) {
       const r = await page.goto(href);
       expect(r.status(), href).toBe(200);

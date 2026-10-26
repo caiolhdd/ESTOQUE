@@ -254,3 +254,15 @@ test('outros nomes: busca do Estoque e lista de itens acham pelo apelido', async
   await expect(opcoes).toHaveCount(1);
   await expect(opcoes).toContainText(`também: fiozinho${n}`);
 });
+
+test('exporta planilhas do Estoque e das Movimentações', async ({ page }) => {
+  for (const [tela, nome, coluna] of [['/estoque', 'estoque-', 'Valor em estoque'], ['/movimentos', 'movimentacoes-', 'Tipo de saída']]) {
+    await page.goto(tela);
+    const [arquivo] = await Promise.all([page.waitForEvent('download'), page.click('a:has-text("Exportar planilha")')]);
+    expect(arquivo.suggestedFilename()).toBe(nome + new Date().toLocaleDateString('sv-SE') + '.csv');
+    const texto = require('fs').readFileSync(await arquivo.path(), 'utf8');
+    expect(texto.charCodeAt(0), 'BOM para o Excel reconhecer acentos').toBe(0xFEFF);
+    expect(texto).toContain(coluna);
+    expect(texto).toContain(PECA2);
+  }
+});

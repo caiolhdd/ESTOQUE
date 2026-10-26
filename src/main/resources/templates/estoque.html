@@ -6,7 +6,7 @@
 <div class="main"><main class="page">
   <div class="page-head">
     <div><h1>Estoque</h1><p>Saldo no almoxarifado. O que está com técnicos aparece no painel.</p></div>
-    <div class="actions"><a class="btn ghost" th:href="@{/movimentos}"><svg th:replace="~{fragments :: icon('arrows')}"></svg>Entrada / saída</a><a class="btn" href="/produtos/novo"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo item</a></div>
+    <div class="actions"><a class="btn ghost" href="/estoque/exportar.csv" download title="Baixa um arquivo .csv que abre no Excel">Exportar planilha</a><a class="btn ghost" th:href="@{/movimentos}"><svg th:replace="~{fragments :: icon('arrows')}"></svg>Entrada / saída</a><a class="btn" href="/produtos/novo"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo item</a></div>
   </div>
   <th:block th:replace="~{fragments :: flash}"></th:block>
 

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component; import java.math.BigDecimal; im
   private static final DecimalFormatSymbols PT_BR=DecimalFormatSymbols.getInstance(Locale.forLanguageTag("pt-BR"));
   public String qty(BigDecimal value){return value==null?"—":new DecimalFormat("#,##0.###",PT_BR).format(value);}
   public String money(BigDecimal value){return value==null?"—":"R$ "+new DecimalFormat("#,##0.00",PT_BR).format(value);}
+  public String kind(br.com.estoque.domain.catalog.ItemKind k){return k==null?"—":switch(k){case PECA->"Peça";case FERRAMENTA->"Ferramenta";case EQUIPAMENTO->"Equipamento";};}
   public String reason(MovementReason r){
     if(r==null)return "—";
     return switch(r){
