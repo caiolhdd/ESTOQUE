@@ -19,8 +19,7 @@
       <div class="card-body form">
         <div class="field"><label>Data</label><input name="data" type="date" required th:value="${#temporals.format(#temporals.createNow(),'yyyy-MM-dd')}"></div>
         <div class="field"><label>Hora</label><input name="hora" type="time" required th:value="${#temporals.format(#temporals.createNow(),'HH:mm')}"></div>
-        <div class="field"><label>Motivo</label><select name="motivo" required>
-          <option th:each="m:${motivos}" th:if="${m.name() == 'AJUSTE_MANUAL' or ((m.name() == 'COMPRA' or m.name() == 'DEVOLUCAO' or m.name() == 'REPOSICAO_FORNECEDOR') == (tipo.name() == 'ENTRADA'))}" th:value="${m}" th:text="${@fmt.reason(m)}"></option></select></div>
+        <div class="field"><label>Motivo</label><select name="motivoId" required><option th:each="m:${motivos}" th:value="${m.id}" th:text="${m.nome}"></option></select></div>
         <div class="field"><label>Responsável</label><select name="responsavel" required data-combobox><option value="">Selecione o funcionário</option><option th:each="f:${funcionarios}" th:value="${f}" th:text="${f}"></option></select></div>
         <div class="field"><label th:text="${tipo.name() == 'ENTRADA'} ? 'Origem (fornecedor, cliente ou local)' : 'Destino (cliente ou local)'">Destino</label><input name="origemDestino" maxlength="160"></div>
         <div class="field"><label>Documento <span class="hint">(opcional)</span></label><input name="documento" maxlength="100" placeholder="Pedido, romaneio, pacote"></div>

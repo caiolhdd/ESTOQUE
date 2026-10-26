@@ -51,11 +51,11 @@ public class EstoqueController {
     var data=dashboard.execute(); Map<Long,ProductView> products=productsById(data.products());
     ProductView p=Optional.ofNullable(products.get(id)).orElseThrow(()->new ResponseStatusException(NOT_FOUND));
     model.addAttribute("pagina","estoque");model.addAttribute("p",p);
-    Map<Long,String> modelos=telas.nomesModelos();
-    model.addAttribute("movimentos",data.movements().stream().filter(m->m.productId().equals(id)).limit(30).map(m->movementView(m,p,modelos)).toList());
+    Map<Long,String> modelos=telas.nomesModelos();Map<Long,String> motivosNomes=telas.nomesMotivos();
+    model.addAttribute("movimentos",data.movements().stream().filter(m->m.productId().equals(id)).limit(30).map(m->movementView(m,p,modelos,motivosNomes)).toList());
     model.addAttribute("fotos",photos.of(new Photo.Owner(Photo.OwnerType.ITEM,id)));
     model.addAttribute("fabricantes",catalog.manufacturers());model.addAttribute("categorias",telas.categorias());
-    model.addAttribute("tiposItem",ItemKind.values());
+    model.addAttribute("tiposItem",ItemKind.values());model.addAttribute("motivosEntrada",telas.motivos(MovementType.ENTRADA));
     model.addAttribute("modelos",gerenciarModelo.listar(id));
     var unidadesDoProduto=unidades.findByProdutoIdOrderByNumeroSerieAsc(id);
     model.addAttribute("unidades",unidadesDoProduto);
@@ -108,10 +108,10 @@ public class EstoqueController {
   }
 
   /** Entrada pela página do item: quantidade ou números de série (a quantidade acompanha), lançada como lote de um item. */
-  @PostMapping("/estoque/{id}/entrada") public String addStock(@PathVariable Long id,@RequestParam MovementReason motivo,@RequestParam(required=false) BigDecimal quantidade,@RequestParam(required=false) Long modeloId,@RequestParam(required=false) String custo,
+  @PostMapping("/estoque/{id}/entrada") public String addStock(@PathVariable Long id,@RequestParam(required=false) Long motivoId,@RequestParam(required=false) BigDecimal quantidade,@RequestParam(required=false) Long modeloId,@RequestParam(required=false) String custo,
                                                          @RequestParam(required=false) String series,@RequestParam String responsavel,@RequestParam LocalDate data,@RequestParam LocalTime hora,@RequestParam(required=false) String documento,RedirectAttributes flash){
     var linha=new MovimentarLoteUseCase.Linha(id,modeloId,quantidade,custo==null||custo.isBlank()?null:new BigDecimal(custo.replace(",",".")),series==null||series.isBlank()?List.of():Arrays.asList(series.split("[\r\n,;]+")));
-    return run(flash,"/estoque/"+id,"Entrada registrada.",()->lote.executar(new MovimentarLoteUseCase.Command(MovementType.ENTRADA,motivo,LocalDateTime.of(data,hora),responsavel,null,documento,null,List.of(linha))));
+    return run(flash,"/estoque/"+id,"Entrada registrada.",()->{var motivo=telas.motivo(motivoId,MovementType.ENTRADA);var feitos=lote.executar(new MovimentarLoteUseCase.Command(MovementType.ENTRADA,motivo.getBase(),LocalDateTime.of(data,hora),responsavel,null,documento,null,List.of(linha)));telas.nomearMotivo(feitos,motivo.getNome());return feitos;});
   }
 
   public record ProductForm(String codigo,String nome,String categoria,String unidade,BigDecimal estoqueMinimo,ItemKind tipoItem,Boolean controlaSerie,String fabricante){

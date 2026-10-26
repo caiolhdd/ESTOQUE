@@ -1,0 +1,17 @@
+<!doctype html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Motivos de movimentação')}"></head><body><th:block th:replace="~{fragments :: shell}"></th:block><div class="main"><main class="page">
+<div class="page-head"><div><h1>Motivos de movimentação</h1><p>Os nomes que aparecem em "Motivo" nas entradas e saídas. "Funciona como" define as regras do sistema (ex.: compra atualiza o custo médio).</p></div></div><th:block th:replace="~{fragments :: flash}"></th:block>
+<section class="card" style="margin-bottom:18px"><div class="card-head"><h2>Novo motivo</h2></div><form class="card-body form" method="post" th:action="@{/motivos}" autocomplete="off" data-motivo-form>
+  <div class="field"><label for="mo-nome">Nome</label><input id="mo-nome" name="nome" maxlength="80" required placeholder="Ex.: Brinde para cliente"></div>
+  <div class="field"><label for="mo-tipo">É uma</label><select id="mo-tipo" name="tipo" required><option value="ENTRADA">Entrada</option><option value="SAIDA">Saída</option></select></div>
+  <div class="field"><label for="mo-base">Funciona como</label><select id="mo-base" name="base" required><option th:each="b:${bases}" th:value="${b.key}" th:text="${@fmt.reason(b.key)}" th:attr="data-tipo=${b.value}"></option></select></div>
+  <div class="form-actions"><button class="btn" type="submit">Cadastrar motivo</button></div></form></section>
+<section class="card"><div class="card-head"><h2>Motivos cadastrados</h2></div><div class="table-wrap"><table class="responsive data-table"><thead><tr><th>Nome</th><th>Tipo</th><th>Funciona como</th><th>Situação</th><th>Ações</th></tr></thead><tbody>
+  <tr th:each="m:${motivos}"><td class="strong" th:text="${m.nome}"></td><td data-label="Tipo"><span class="badge" th:classappend="${m.tipo.name() == 'ENTRADA'} ? 'ok' : 'warn'" th:text="${m.tipo.name() == 'ENTRADA'} ? 'Entrada' : 'Saída'"></span></td><td data-label="Funciona como" th:text="${@fmt.reason(m.base)}"></td><td data-label="Situação"><span class="badge plain" th:text="${m.ativo} ? 'Em uso' : 'Desativado'"></span></td>
+    <td><div class="actions"><details><summary class="btn ghost sm">Editar</summary><form class="inline-form" method="post" th:action="@{/motivos/{id}(id=${m.id})}"><input name="nome" th:value="${m.nome}" maxlength="80" required aria-label="Nome"><select name="base" aria-label="Funciona como"><option th:each="b:${bases}" th:if="${b.value == m.tipo.name() or b.value == 'AMBOS'}" th:value="${b.key}" th:text="${@fmt.reason(b.key)}" th:selected="${b.key == m.base}"></option></select><button class="btn ghost sm" type="submit">Salvar</button></form></details>
+      <form method="post" th:action="@{/motivos/{id}/ativo(id=${m.id})}"><button class="btn ghost sm" type="submit" th:text="${m.ativo} ? 'Desativar' : 'Reativar'"></button></form></div></td></tr>
+</tbody></table></div></section>
+</main></div>
+<script>
+(()=>{const f=document.querySelector('[data-motivo-form]'),tipo=f.tipo,base=f.base;const sync=()=>{[...base.options].forEach(o=>{o.hidden=o.disabled=!(o.dataset.tipo===tipo.value||o.dataset.tipo==='AMBOS')});if(base.selectedOptions[0]?.disabled)base.value=[...base.options].find(o=>!o.disabled).value};tipo.addEventListener('change',sync);sync();})();
+</script>
+</body></html>

@@ -222,7 +222,7 @@ document.addEventListener('click',e=>{const r=e.target.closest('[data-remove-row
 
 // Formulário de movimentação: motivos, "Origem"/"Destino" e condição mudam com o tipo (entrada ou saída).
 document.querySelectorAll('form[data-movement]').forEach(form=>{
-  const type=form.querySelector('[name=type]'), reason=form.querySelector('[name=reason]');
+  const type=form.querySelector('[name=type]'), reason=form.querySelector('[name=motivoId]');
   const aviso=form.querySelector('[data-fluxo-atendimento]'), enviar=form.querySelector('button[type=submit]');
   const syncFluxo=()=>{const atendimento=reason.value==='RETIRADA_FUNCIONARIO';if(aviso)aviso.hidden=!atendimento;if(enviar){enviar.disabled=atendimento;enviar.title=atendimento?'Abra o processo de atendimento para continuar.':'';}const option=reason.querySelector('option[value="RETIRADA_FUNCIONARIO"]');if(option)option.textContent='Atendimento';};
   const sync=()=>{

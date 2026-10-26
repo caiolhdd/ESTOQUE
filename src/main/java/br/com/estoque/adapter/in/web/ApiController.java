@@ -19,6 +19,6 @@ public class ApiController {
     catch(RuntimeException e){return ResponseEntity.badRequest().contentType(MediaType.TEXT_PLAIN).body(e.getMessage());}
   }
   @GetMapping("/api/produtos") public List<ProductView> products(){return dashboard.execute().products().stream().map(TelaViews::view).toList();}
-  @GetMapping("/api/movimentos") public List<MovementView> movements(){var data=dashboard.execute();Map<Long,ProductView> byId=productsById(data.products());Map<Long,String> modelos=telas.nomesModelos();return data.movements().stream().limit(20).map(m->movementView(m,byId.get(m.productId()),modelos)).toList();}
+  @GetMapping("/api/movimentos") public List<MovementView> movements(){var data=dashboard.execute();Map<Long,ProductView> byId=productsById(data.products());Map<Long,String> modelos=telas.nomesModelos();Map<Long,String> motivosNomes=telas.nomesMotivos();return data.movements().stream().limit(20).map(m->movementView(m,byId.get(m.productId()),modelos,motivosNomes)).toList();}
   @GetMapping("/api/atendimentos") public List<CallView> callsApi(){return telas.callViews(telas.produtos());}
 }

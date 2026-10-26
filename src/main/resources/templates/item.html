@@ -25,7 +25,7 @@
       <div class="tabs" data-etapas><button type="button" aria-pressed="true" data-etapa="chegou">Chegou mais</button><button type="button" aria-pressed="false" data-etapa="series" th:if="${p.controlaSerie and faltam > 0}" th:text="${'Números de série que faltam (' + faltam + ')'}"></button></div></div>
 
     <form class="card-body form" method="post" th:action="@{/estoque/{id}/entrada(id=${p.id})}" data-etapa-painel="chegou" autocomplete="off">
-      <div class="field"><label>Motivo</label><select name="motivo"><option value="COMPRA">Compra / chegou do fornecedor</option><option value="DEVOLUCAO">Devolução de cliente</option><option value="AJUSTE_MANUAL">Achei na contagem</option></select></div>
+      <div class="field"><label>Motivo</label><select name="motivoId" required><option th:each="m:${motivosEntrada}" th:value="${m.id}" th:text="${m.nome}"></option></select></div>
       <div class="field" th:unless="${modelos.isEmpty()}"><label>Modelo</label><select name="modeloId" required><option value="">Selecione</option><option th:each="m:${modelos}" th:if="${m.ativo}" th:value="${m.id}" th:text="${m.nome}"></option></select></div>
       <div class="field full" th:if="${p.controlaSerie}"><label>Números de série que chegaram <span class="hint">(um por linha; pode usar o leitor)</span></label><textarea name="series" rows="4" required data-conta-series></textarea></div>
       <div class="field"><label>Quantidade</label><input name="quantidade" type="number" step="0.01" min="0.01" required th:readonly="${p.controlaSerie}" th:value="${p.controlaSerie} ? '' : '1'"></div>
@@ -73,7 +73,7 @@
     <div class="card-head"><div><h2>Últimas movimentações</h2></div><a class="btn ghost sm" th:href="@{/movimentos}">Histórico completo</a></div>
     <ul class="list">
       <li th:each="x:${movimentos}">
-        <span><span class="strong" th:text="${@fmt.reason(x.motivo)}">Motivo</span><span class="sub" th:text="${#temporals.format(x.realizadoEm,'dd/MM/yyyy HH:mm') + ' · ' + x.responsavel + (x.funcionario != null ? ' · ' + x.funcionario : '') + (x.documento != null ? ' · ' + x.documento : '')}">—</span></span>
+        <span><span class="strong" th:text="${x.motivoNome ?: @fmt.reason(x.motivo)}">Motivo</span><span class="sub" th:text="${#temporals.format(x.realizadoEm,'dd/MM/yyyy HH:mm') + ' · ' + x.responsavel + (x.funcionario != null ? ' · ' + x.funcionario : '') + (x.documento != null ? ' · ' + x.documento : '')}">—</span></span>
         <span class="badge" th:classappend="${x.tipo.name() == 'ENTRADA'} ? 'ok' : 'warn'" th:text="${(x.tipo.name() == 'ENTRADA' ? '+' : '−') + @fmt.qty(x.quantidade)}">0</span>
       </li>
       <li th:if="${movimentos.isEmpty()}" class="empty" style="display:block">Nenhuma movimentação deste item.</li>

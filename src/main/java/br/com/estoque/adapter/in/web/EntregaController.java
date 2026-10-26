@@ -23,13 +23,13 @@ public class EntregaController {
 
   /** O histórico vem das movimentações de técnico com documento "Posse #id". */
   @GetMapping("/posses") public String possessions(Model model){
-    var data=dashboard.execute();Map<Long,ProductView> produtos=productsById(data.products());Map<Long,String> modelos=telas.nomesModelos();
+    var data=dashboard.execute();Map<Long,ProductView> produtos=productsById(data.products());Map<Long,String> modelos=telas.nomesModelos();Map<Long,String> motivosNomes=telas.nomesMotivos();
     model.addAttribute("pagina","posses");
     model.addAttribute("posses",posses.listar().stream().sorted(Comparator.comparing(PosseTecnico::id).reversed()).toList());
     model.addAttribute("itensPorId",produtos);
     model.addAttribute("tecnicos",registry.employees().stream().collect(Collectors.toMap(Employee::id,Employee::name)));
     model.addAttribute("historico",data.movements().stream().filter(m->StockMovement.involvesEmployee(m.reason())&&m.document()!=null&&m.document().startsWith("Posse #"))
-      .sorted(Comparator.comparing(StockMovement::occurredAt)).map(m->movementView(m,produtos.get(m.productId()),modelos)).collect(Collectors.groupingBy(MovementView::documento)));
+      .sorted(Comparator.comparing(StockMovement::occurredAt)).map(m->movementView(m,produtos.get(m.productId()),modelos,motivosNomes)).collect(Collectors.groupingBy(MovementView::documento)));
     model.addAttribute("produtos",ativosPorNome(produtos));
     model.addAttribute("funcionarios",telas.funcionariosAtivos());
     model.addAttribute("tecnicosAtivos",telas.funcionariosAtivos().stream().filter(Employee::tecnico).toList());

@@ -26,10 +26,13 @@ public class TelaViews {
   private final SpringDataUnidadeSerializadaRepository unidades;
   private final CatalogQuery catalog;
   private final br.com.estoque.adapter.out.persistence.SpringDataCategoriaRepository categoriasRepo;
+  private final br.com.estoque.adapter.out.persistence.SpringDataMotivoMovimentoRepository motivosRepo;
+  private final br.com.estoque.adapter.out.persistence.SpringDataMovementRepository movimentosJpa;
 
   public TelaViews(GetDashboardUseCase dashboard,ManageRegistryUseCase registry,FieldServiceUseCase fieldService,PhotoUseCase photos,
-                   GerenciarModeloProdutoUseCase gerenciarModelo,SpringDataUnidadeSerializadaRepository unidades,CatalogQuery catalog,br.com.estoque.adapter.out.persistence.SpringDataCategoriaRepository categoriasRepo){
-    this.dashboard=dashboard;this.registry=registry;this.fieldService=fieldService;this.photos=photos;this.gerenciarModelo=gerenciarModelo;this.unidades=unidades;this.catalog=catalog;this.categoriasRepo=categoriasRepo;
+                   GerenciarModeloProdutoUseCase gerenciarModelo,SpringDataUnidadeSerializadaRepository unidades,CatalogQuery catalog,br.com.estoque.adapter.out.persistence.SpringDataCategoriaRepository categoriasRepo,
+                   br.com.estoque.adapter.out.persistence.SpringDataMotivoMovimentoRepository motivosRepo,br.com.estoque.adapter.out.persistence.SpringDataMovementRepository movimentosJpa){
+    this.dashboard=dashboard;this.registry=registry;this.fieldService=fieldService;this.photos=photos;this.gerenciarModelo=gerenciarModelo;this.unidades=unidades;this.catalog=catalog;this.categoriasRepo=categoriasRepo;this.motivosRepo=motivosRepo;this.movimentosJpa=movimentosJpa;
   }
 
   /** Todos os itens por id, a partir do painel atual. */
@@ -58,11 +61,24 @@ public class TelaViews {
   }
   static ProductView view(Product p){return new ProductView(p.id(),p.sku(),p.name(),p.category(),p.unit(),p.stockOnHand(),p.minimumStock(),p.active(),p.kind(),p.serialized(),p.averageCost(),p.manufacturer()==null?null:p.manufacturer().name());}
   Map<Long,String> nomesModelos(){return gerenciarModelo.listarTodos().stream().collect(Collectors.toMap(ModeloProduto::id,ModeloProduto::nome,(a,b)->a));}
-  static MovementView movementView(StockMovement m,ProductView p,Map<Long,String> modelos){
+  static MovementView movementView(StockMovement m,ProductView p,Map<Long,String> modelos,Map<Long,String> motivos){
     Long atendimento=null;
     if(m.document()!=null&&m.document().startsWith("Atendimento #")){try{atendimento=Long.valueOf(m.document().substring("Atendimento #".length()).trim());}catch(NumberFormatException ignored){}}
-    return new MovementView(m.id(),m.type(),m.reason(),m.quantity(),m.responsible(),m.employee(),m.originDestination(),m.document(),m.note(),m.occurredAt(),m.condition(),p,m.modeloId()==null?null:modelos.get(m.modeloId()),atendimento);
+    return new MovementView(m.id(),m.type(),m.reason(),m.quantity(),m.responsible(),m.employee(),m.originDestination(),m.document(),m.note(),m.occurredAt(),m.condition(),p,m.modeloId()==null?null:modelos.get(m.modeloId()),atendimento,motivos.get(m.id()));
   }
+  /** Motivos em uso de um tipo (Entrada/Saída), para os selects dos formulários. */
+  List<br.com.estoque.adapter.out.persistence.MotivoMovimentoJpaEntity> motivos(MovementType tipo){return motivosRepo.findByAtivoTrueAndTipoOrderByNomeAsc(tipo);}
+  List<br.com.estoque.adapter.out.persistence.MotivoMovimentoJpaEntity> motivosAtivos(){return motivosRepo.findByAtivoTrueOrderByNomeAsc();}
+  /** Motivo escolhido no formulário; precisa estar em uso e combinar com o tipo da movimentação. */
+  br.com.estoque.adapter.out.persistence.MotivoMovimentoJpaEntity motivo(Long id,MovementType tipo){
+    var m=id==null?null:motivosRepo.findById(id).orElse(null);
+    if(m==null||!m.isAtivo())throw new IllegalArgumentException("Selecione o motivo.");
+    if(tipo!=null&&m.getTipo()!=tipo)throw new IllegalArgumentException("O motivo "+m.getNome()+" não é de "+(tipo==MovementType.ENTRADA?"entrada.":"saída."));
+    return m;
+  }
+  /** Grava o nome do motivo escolhido nas movimentações recém-lançadas. */
+  void nomearMotivo(java.util.Collection<StockMovement> feitos,String nome){var ids=feitos.stream().map(StockMovement::id).filter(Objects::nonNull).toList();if(!ids.isEmpty())movimentosJpa.nomearMotivo(ids,nome);}
+  Map<Long,String> nomesMotivos(){return movimentosJpa.nomesDeMotivo().stream().collect(Collectors.toMap(r->(Long)r[0],r->(String)r[1],(a,b)->a));}
   /** Números de série em estoque por item, separados por espaço (para a tela sugerir). */
   Map<Long,String> seriesEmEstoque(){return unidades.findAll().stream().filter(u->"EM_ESTOQUE".equals(u.getSituacao())).collect(Collectors.groupingBy(u->u.getProdutoId(),Collectors.mapping(u->u.getNumeroSerie(),Collectors.joining(" "))));}
 
@@ -71,7 +87,7 @@ public class TelaViews {
     public String nomeCompleto(){return fabricante==null?nome:nome+" — "+fabricante;}
     public boolean repor(){return estoqueAtual.compareTo(estoqueMinimo)<=0;}
   }
-  public record MovementView(Long id,MovementType tipo,MovementReason motivo,BigDecimal quantidade,String responsavel,String funcionario,String origemDestino,String documento,String observacao,LocalDateTime realizadoEm,ItemCondition condicao,ProductView produto,String modelo,Long atendimentoId){}
+  public record MovementView(Long id,MovementType tipo,MovementReason motivo,BigDecimal quantidade,String responsavel,String funcionario,String origemDestino,String documento,String observacao,LocalDateTime realizadoEm,ItemCondition condicao,ProductView produto,String modelo,Long atendimentoId,String motivoNome){}
   public record EmployeeView(Long id,String nome,String telefone,boolean ativo,boolean tecnico,CallView atendimentoAtual,List<HoldingView> emPosse){}
   public record CallItemView(ProductView produto,Employee responsavelPosse,BigDecimal retirado,BigDecimal devolvido,BigDecimal usado,BigDecimal pendente,List<Photo> fotosSaida,List<Photo> fotosDevolucao){}
   public record CallView(Long id,Employee funcionario,List<Employee> equipe,Client cliente,String tipo,LocalDate dataAtendimento,String descricao,LocalDateTime abertoEm,LocalDateTime encerradoEm,boolean aberto,List<CallItemView> itens){

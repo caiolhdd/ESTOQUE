@@ -1,6 +1,10 @@
 package br.com.estoque.adapter.in.web;
 
 import br.com.estoque.adapter.out.persistence.CategoriaJpaEntity;
+import br.com.estoque.adapter.out.persistence.MotivoMovimentoJpaEntity;
+import br.com.estoque.adapter.out.persistence.SpringDataMotivoMovimentoRepository;
+import br.com.estoque.domain.inventory.MovementReason;
+import br.com.estoque.domain.inventory.MovementType;
 import br.com.estoque.adapter.out.persistence.ServiceTypeJpaEntity;
 import br.com.estoque.adapter.out.persistence.SpringDataCategoriaRepository;
 import br.com.estoque.adapter.out.persistence.SpringDataProductRepository;
@@ -23,15 +27,15 @@ import java.util.stream.Collectors;
 import static br.com.estoque.adapter.in.web.TelaViews.*;
 import static br.com.estoque.adapter.in.web.WebActions.run;
 
-/** Cadastros simples: funcionários, clientes, fabricantes, categorias e tipos de atendimento. */
+/** Cadastros simples: funcionários, clientes, fabricantes, categorias, motivos e tipos de atendimento. */
 @Controller
 public class CadastroController {
   private final ManageRegistryUseCase registry; private final SpringDataServiceTypeRepository serviceTypes; private final ServicoAuditoria auditoria; private final TelaViews telas;
   private final ManufacturerRepositoryPort fabricantes; private final CatalogQuery catalog;
-  private final SpringDataCategoriaRepository categorias; private final SpringDataProductRepository produtosRepo; private final TransactionTemplate tx;
+  private final SpringDataCategoriaRepository categorias; private final SpringDataProductRepository produtosRepo; private final TransactionTemplate tx; private final SpringDataMotivoMovimentoRepository motivos;
   public CadastroController(ManageRegistryUseCase registry,SpringDataServiceTypeRepository serviceTypes,ServicoAuditoria auditoria,TelaViews telas,ManufacturerRepositoryPort fabricantes,CatalogQuery catalog,
-                            SpringDataCategoriaRepository categorias,SpringDataProductRepository produtosRepo,TransactionTemplate tx){
-    this.registry=registry;this.serviceTypes=serviceTypes;this.auditoria=auditoria;this.telas=telas;this.fabricantes=fabricantes;this.catalog=catalog;this.categorias=categorias;this.produtosRepo=produtosRepo;this.tx=tx;
+                            SpringDataCategoriaRepository categorias,SpringDataProductRepository produtosRepo,TransactionTemplate tx,SpringDataMotivoMovimentoRepository motivos){
+    this.registry=registry;this.serviceTypes=serviceTypes;this.auditoria=auditoria;this.telas=telas;this.fabricantes=fabricantes;this.catalog=catalog;this.categorias=categorias;this.produtosRepo=produtosRepo;this.tx=tx;this.motivos=motivos;
   }
 
   @GetMapping("/funcionarios") public String employees(Model model){
@@ -100,6 +104,28 @@ public class CadastroController {
       categorias.delete(c);return null;
     });
   }
+
+  /** Motivos do sistema que um motivo cadastrado pode seguir, e de que tipo cada um é (técnico e registros internos ficam de fora). */
+  private static final Map<MovementReason,String> BASES=new LinkedHashMap<>(Map.of());
+  static{BASES.put(MovementReason.COMPRA,"ENTRADA");BASES.put(MovementReason.DEVOLUCAO,"ENTRADA");BASES.put(MovementReason.REPOSICAO_FORNECEDOR,"ENTRADA");
+    BASES.put(MovementReason.VENDA,"SAIDA");BASES.put(MovementReason.DEVOLUCAO_FORNECEDOR,"SAIDA");BASES.put(MovementReason.PERDA,"SAIDA");BASES.put(MovementReason.TRANSFERENCIA,"SAIDA");BASES.put(MovementReason.AJUSTE_MANUAL,"AMBOS");}
+  private static MovementReason base(MovementReason b,MovementType tipo){String t=BASES.get(b);if(t==null||!(t.equals("AMBOS")||t.equals(tipo.name())))throw new IllegalArgumentException("Esse \"funciona como\" não vale para "+(tipo==MovementType.ENTRADA?"entrada.":"saída."));return b;}
+  @GetMapping("/motivos") public String reasons(Model model){model.addAttribute("pagina","motivos");model.addAttribute("motivos",motivos.findAllByOrderByTipoAscNomeAsc());model.addAttribute("bases",BASES);return "motivos";}
+  @PostMapping("/motivos") public String createReason(@RequestParam String nome,@RequestParam MovementType tipo,@RequestParam MovementReason base,RedirectAttributes flash){
+    return run(flash,"/motivos","Motivo cadastrado.",()->{if(nome.isBlank())throw new IllegalArgumentException("Informe o nome.");if(motivos.findByNomeIgnoreCaseAndTipo(nome.trim(),tipo).isPresent())throw new IllegalArgumentException("Já existe o motivo "+nome.trim()+".");return motivos.save(new MotivoMovimentoJpaEntity(nome,tipo,base(base,tipo)));});
+  }
+  @PostMapping("/motivos/{id}") public String updateReason(@PathVariable Long id,@RequestParam String nome,@RequestParam MovementReason base,HttpSession sessao,RedirectAttributes flash){
+    return run(flash,"/motivos","Motivo atualizado.",()->{
+      if(nome.isBlank())throw new IllegalArgumentException("Informe o nome.");
+      var m=motivos.findById(id).orElseThrow(()->new IllegalArgumentException("Motivo não encontrado."));
+      var outro=motivos.findByNomeIgnoreCaseAndTipo(nome.trim(),m.getTipo());
+      if(outro.isPresent()&&!outro.get().getId().equals(id))throw new IllegalArgumentException("Já existe o motivo "+nome.trim()+".");
+      auditoria.registrar((Long)sessao.getAttribute("usuarioId"),"motivo_movimento",id,"nome",m.getNome()+" · "+m.getBase(),nome.trim()+" · "+base);
+      m.alterar(nome,base(base,m.getTipo()));return motivos.save(m);
+    });
+  }
+  /** Desativar só tira da lista dos formulários; o histórico continua com o nome. */
+  @PostMapping("/motivos/{id}/ativo") public String toggleReason(@PathVariable Long id,RedirectAttributes flash){return run(flash,"/motivos","Motivo atualizado.",()->{var m=motivos.findById(id).orElseThrow();m.alternarAtivo();return motivos.save(m);});}
 
   @GetMapping("/tipos-atendimento") public String serviceTypes(Model model){model.addAttribute("pagina","tipos-atendimento");model.addAttribute("tipos",serviceTypes.findByAtivoTrueOrderByNomeAsc());return "tipos-atendimento";}
   @PostMapping("/tipos-atendimento") public String createServiceType(@RequestParam String nome,HttpSession sessao,RedirectAttributes flash){
