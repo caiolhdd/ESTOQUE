@@ -15,7 +15,7 @@
   <div class="calls" id="team">
     <article th:each="f:${funcionarios}" class="card call" th:attr="data-search=${#strings.toLowerCase(f.nome+' '+(f.atendimentoAtual != null ? f.atendimentoAtual.cliente.name : ''))}">
       <div class="who"><span class="avatar" th:text="${#strings.substring(f.nome,0,1)}">J</span>
-        <div><div class="strong ellipsis" th:text="${f.nome}">Nome</div><span class="sub" th:text="${f.telefone?:'Sem telefone'}">—</span><span class="badge plain" th:text="${f.tecnico} ? 'Técnico' : 'Estoque'"></span></div></div>
+        <div><a class="strong ellipsis" th:href="@{/funcionarios/{id}(id=${f.id})}" th:text="${f.nome}">Nome</a><span class="sub" th:text="${f.telefone?:'Sem telefone'}">—</span><span class="badge plain" th:text="${f.tecnico} ? 'Técnico' : 'Estoque'"></span></div></div>
       <form method="post" th:action="@{/funcionarios/{id}/tecnico(id=${f.id})}"><button class="btn ghost sm" type="submit" th:text="${f.tecnico} ? 'Marcar como estoque' : 'Marcar como técnico'"></button></form>
       <div th:if="${f.atendimentoAtual}"><span class="sub">Atendendo agora</span>
         <a class="call-route" th:href="@{/atendimentos/{id}(id=${f.atendimentoAtual.id})}"><svg th:replace="~{fragments :: icon('route')}"></svg><span class="ellipsis" th:text="${f.atendimentoAtual.cliente.name}">Cliente</span></a></div>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title th:text="${'Comprovante da entrega #' + p.id}">Comprovante</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:#f3f4f6;color:#111;font:14px/1.45 Inter,system-ui,Arial,sans-serif}
+    .folha{max-width:800px;margin:24px auto;background:#fff;padding:32px 36px;border:1px solid #d1d5db}
+    h1{font-size:20px;margin:0 0 4px} .sub{color:#4b5563}
+    .dados{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 24px;margin:20px 0;padding:12px 0;border-top:1px solid #d1d5db;border-bottom:1px solid #d1d5db}
+    .dados dt{font-size:12px;color:#4b5563} .dados dd{margin:0;font-weight:600}
+    table{width:100%;border-collapse:collapse;margin-top:8px} th,td{border:1px solid #d1d5db;padding:6px 8px;text-align:left} th{background:#f3f4f6;font-size:12px} .num{text-align:right}
+    .assinaturas{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:56px} .assinaturas div{border-top:1px solid #111;padding-top:6px;text-align:center}
+    .acoes{max-width:800px;margin:16px auto 0;display:flex;gap:8px;padding:0 16px} .acoes a,.acoes button{font:inherit;padding:8px 14px;border:1px solid #9ca3af;background:#fff;border-radius:6px;cursor:pointer;color:#111;text-decoration:none} .acoes button{background:#0f766e;color:#fff;border-color:#0f766e}
+    @media (max-width:600px){.folha{padding:20px 16px;margin:12px 0}.dados,.assinaturas{grid-template-columns:1fr}}
+    @media print{body{background:#fff}.acoes{display:none}.folha{border:0;margin:0;max-width:none;padding:0}}
+  </style>
+</head>
+<body>
+  <div class="acoes"><a th:href="@{/posses}">← Voltar para Entregas</a><button type="button" onclick="print()">Imprimir</button></div>
+  <main class="folha">
+    <h1 th:text="${'Comprovante de entrega de material #' + p.id}">Comprovante</h1>
+    <div class="sub">Material entregue pelo estoque ao técnico, que se responsabiliza por devolver ou registrar o uso.</div>
+    <dl class="dados">
+      <div><dt>Entregue por (estoque)</dt><dd th:text="${entregouPor ?: '—'}"></dd></div>
+      <div><dt>Recebido por (técnico)</dt><dd th:text="${tecnico}"></dd></div>
+      <div><dt>Data e hora</dt><dd th:text="${#temporals.format(p.dataSaida,'dd/MM/yyyy') + ' às ' + #temporals.format(p.horaSaida,'HH:mm')}"></dd></div>
+      <div><dt>Observação</dt><dd th:text="${p.observacao ?: '—'}"></dd></div>
+    </dl>
+    <table>
+      <thead><tr><th>Item</th><th>Código</th><th class="num">Quantidade entregue</th><th class="num">Ainda com o técnico</th></tr></thead>
+      <tbody><tr th:each="i:${p.itens}" th:with="prod=${itensPorId.get(i.productId)}">
+        <td th:text="${prod != null} ? ${prod.nomeCompleto()} : ${'Item #' + i.productId}"></td>
+        <td th:text="${prod != null} ? ${prod.codigo} : ''"></td>
+        <td class="num" th:text="${@fmt.qty(i.quantidade) + (prod != null ? ' ' + prod.unidade : '')}"></td>
+        <td class="num" th:text="${@fmt.qty(i.emPosse())}"></td>
+      </tr></tbody>
+    </table>
+    <div class="assinaturas">
+      <div th:text="${(entregouPor ?: 'Estoque') + ' — entregou'}"></div>
+      <div th:text="${tecnico + ' — recebeu'}"></div>
+    </div>
+    <p class="sub" style="margin-top:24px" th:text="${'Emitido em ' + #temporals.format(#temporals.createNow(),'dd/MM/yyyy HH:mm')}"></p>
+  </main>
+</body>
+</html>

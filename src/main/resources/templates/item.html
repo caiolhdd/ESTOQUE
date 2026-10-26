@@ -22,7 +22,7 @@
 
   <section class="card" id="entrada" style="margin-bottom:18px" th:with="emEstoque=${#lists.size(unidades.?[situacao == 'EM_ESTOQUE'])},faltam=${p.estoqueAtual.intValue() - emEstoque}">
     <div class="card-head"><div><h2>Atualizar item</h2><p class="sub">Tudo aqui mesmo, sem abrir janelas.</p></div>
-      <div class="tabs" data-etapas><button type="button" th:attr="aria-pressed=${p.ativo}" data-etapa="chegou" th:if="${p.ativo}">Chegou mais</button><button type="button" aria-pressed="false" data-etapa="saldo">Corrigir saldo (contagem)</button><button type="button" aria-pressed="false" data-etapa="series" th:if="${p.ativo and p.controlaSerie and faltam > 0}" th:text="${'Números de série que faltam (' + faltam + ')'}"></button><button type="button" th:attr="aria-pressed=${!p.ativo}" data-etapa="cadastro">Editar cadastro</button></div></div>
+      <div class="tabs" data-etapas><button type="button" th:attr="aria-pressed=${p.ativo}" data-etapa="chegou" th:if="${p.ativo}">Chegou mais</button><button type="button" aria-pressed="false" data-etapa="saldo">Corrigir saldo (contagem)</button><button type="button" aria-pressed="false" data-etapa="series" th:if="${p.ativo and p.controlaSerie and faltam > 0}" th:text="${'Números de série que faltam (' + faltam + ')'}"></button><button type="button" th:attr="aria-pressed=${!p.ativo}" data-etapa="cadastro">Editar cadastro</button><button type="button" aria-pressed="false" data-etapa="modelo">Novo modelo</button></div></div>
 
     <form class="card-body form" method="post" th:action="@{/estoque/{id}/entrada(id=${p.id})}" data-etapa-painel="chegou" th:if="${p.ativo}" autocomplete="off">
       <div class="field"><label>Motivo</label><select name="motivoId" required><option th:each="m:${motivosEntrada}" th:value="${m.id}" th:text="${m.nome}"></option></select></div>
@@ -64,11 +64,16 @@
       <label class="field full check"><input type="checkbox" name="controlaSerie" value="true" th:checked="${p.controlaSerie}"> Controlar unidades por número de série</label>
       <div class="form-actions"><button class="btn" type="submit">Salvar alterações</button></div>
     </form>
+    <form class="card-body form" data-etapa-painel="modelo" hidden method="post" th:action="@{/produtos/{id}/modelos(id=${p.id})}">
+      <p class="sub field full">Use só se o item tiver variações (ex.: ID FACE e ID FACE PRO). O saldo passa a ser contado por modelo.</p><div class="field"><label>Nome do modelo</label><input name="nome" placeholder="Ex.: ID FACE PRO" required maxlength="160"></div>
+      <div class="field"><label>Descrição <span class="sub">(opcional)</span></label><input name="descricao" maxlength="500"></div>
+      <div class="form-actions"><button class="btn" type="submit">Cadastrar modelo</button></div>
+    </form>
   </section>
 
   <section class="card" id="modelos" style="margin-bottom:18px">
     <div class="card-head"><div><h2>Modelos e saldo</h2><p class="sub" th:if="${modelos.isEmpty()}">Sem modelos: o saldo é controlado no total do item. Cadastre modelos só se o item tiver variações (ex.: ID FACE e ID FACE PRO).</p><p class="sub" th:unless="${modelos.isEmpty()}">O saldo do item é a soma dos modelos. Para corrigir a contagem, use Ajustar no modelo.</p></div>
-      <div class="actions"><button class="btn ghost" type="button" data-open="dlg-modelo"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo modelo</button><button th:if="${modelos.isEmpty()}" class="btn" type="button" data-ir-etapa="saldo">Corrigir saldo</button></div></div>
+      <div class="actions"><button class="btn ghost" type="button" data-ir-etapa="modelo"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo modelo</button><button th:if="${modelos.isEmpty()}" class="btn" type="button" data-ir-etapa="saldo">Corrigir saldo</button></div></div>
     <div class="table-wrap" th:unless="${modelos.isEmpty()}"><table class="responsive"><thead><tr><th>Foto</th><th>Modelo</th><th class="num">Saldo</th><th class="num">Com nº de série</th><th>Ações</th></tr></thead><tbody>
       <tr th:each="m:${modelos}">
         <td><img th:if="${m.fotoPadrao != null}" class="thumb" th:src="@{/fotos-modelo/{id}(id=${m.id})}" alt="Foto do modelo"><span th:unless="${m.fotoPadrao != null}" class="sub">—</span></td>
@@ -102,14 +107,7 @@
   </section>
 
 
-  <dialog id="dlg-modelo" aria-labelledby="dlg-modelo-t">
-    <div class="card-head"><h2 id="dlg-modelo-t">Novo modelo</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
-    <form class="card-body form" method="post" th:action="@{/produtos/{id}/modelos(id=${p.id})}">
-      <div class="field"><label>Nome do modelo</label><input name="nome" placeholder="Ex.: ID FACE PRO" required maxlength="160"></div>
-      <div class="field"><label>Descrição <span class="sub">(opcional)</span></label><input name="descricao" maxlength="500"></div>
-      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Cadastrar modelo</button></div>
-    </form>
-  </dialog>
+
 
   
   <section class="card" th:if="${fotosPorUnidade != null}" style="margin-bottom:18px"><div class="card-head"><h2>Fotos por número de série</h2></div><div class="gallery"><figure th:each="u:${unidades}" th:with="fs=${fotosPorUnidade[u.id]}" class="photo"><a th:if="${!fs.isEmpty()}" th:href="@{/unidades/{id}(id=${u.id})}"><img class="unidade-thumb" th:src="@{/fotos-unidade/{id}(id=${fs[0].id})}" alt="Foto da unidade"></a><figcaption><strong th:text="${u.numeroSerie}"></strong><span class="sub" th:text="${fs.size() + (fs.size() == 1 ? ' foto' : ' fotos')}"></span><a class="btn btn-small" th:href="@{/unidades/{id}(id=${u.id})}" th:text="${fs.isEmpty() ? 'Adicionar foto' : 'Gerenciar fotos'}"></a></figcaption></figure></div></section>

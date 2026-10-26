@@ -58,6 +58,10 @@
     </table></div>
   </section>
 
+  <section class="card" style="margin-top:18px" th:unless="${deEntregas.isEmpty()}"><div class="card-head"><div><h2>Material vindo de entregas</h2><p class="sub">Itens que já estavam com o técnico (Entregas a técnicos) e foram usados aqui.</p></div></div>
+    <div class="table-wrap"><table class="responsive"><thead><tr><th>Item</th><th class="num">Quantidade</th><th>Entrega</th></tr></thead><tbody>
+      <tr th:each="d:${deEntregas}"><td class="strong" th:text="${d.produto != null} ? ${d.produto.nomeCompleto()} : 'Item'"></td><td data-label="Quantidade" class="num" th:text="${@fmt.qty(d.quantidade)}"></td><td data-label="Entrega"><a th:href="@{/posses}" th:text="${'Entrega #' + d.entregaId}"></a></td></tr>
+    </tbody></table></div></section>
   <div style="margin-top:18px" th:if="${a.aberto or !fotos.isEmpty()}" th:insert="~{fragments :: photos(${fotos}, 'DEVOLUCAO', ${a.id}, ${'/atendimentos/' + a.id}, 'Fotos das devoluções')}"></div>
 
   <div style="margin-top:18px" th:if="${!fotosSaida.isEmpty()}" th:insert="~{fragments :: photos(${fotosSaida}, 'RETIRADA', ${a.id}, ${'/atendimentos/' + a.id}, 'Fotos da saída')}"></div>

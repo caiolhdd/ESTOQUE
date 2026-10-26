@@ -27,11 +27,11 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 public class AtendimentoController {
   private final FieldServiceUseCase fieldService; private final DispatchTechnicianUseCase dispatch; private final GetDashboardUseCase dashboard;
   private final ManageRegistryUseCase registry; private final PhotoUseCase photos; private final SpringDataServiceTypeRepository serviceTypes;
-  private final ServicoAuditoria auditoria; private final TelaViews telas;
+  private final ServicoAuditoria auditoria; private final TelaViews telas; private final PosseTecnicoUseCase posses;
 
   public AtendimentoController(FieldServiceUseCase fieldService,DispatchTechnicianUseCase dispatch,GetDashboardUseCase dashboard,ManageRegistryUseCase registry,
-                               PhotoUseCase photos,SpringDataServiceTypeRepository serviceTypes,ServicoAuditoria auditoria,TelaViews telas){
-    this.fieldService=fieldService;this.dispatch=dispatch;this.dashboard=dashboard;this.registry=registry;this.photos=photos;this.serviceTypes=serviceTypes;this.auditoria=auditoria;this.telas=telas;
+                               PhotoUseCase photos,SpringDataServiceTypeRepository serviceTypes,ServicoAuditoria auditoria,TelaViews telas,PosseTecnicoUseCase posses){
+    this.fieldService=fieldService;this.dispatch=dispatch;this.dashboard=dashboard;this.registry=registry;this.photos=photos;this.serviceTypes=serviceTypes;this.auditoria=auditoria;this.telas=telas;this.posses=posses;
   }
 
   @GetMapping("/atendimentos") public String calls(Model model){
@@ -47,6 +47,10 @@ public class AtendimentoController {
     model.addAttribute("fotos",photos.of(new Photo.Owner(Photo.OwnerType.DEVOLUCAO,id))); model.addAttribute("fotosSaida",photos.of(new Photo.Owner(Photo.OwnerType.RETIRADA,id)));
     model.addAttribute("funcionarios",telas.funcionariosAtivos());
     model.addAttribute("produtos",ativosPorNome(products));
+    // Itens de entregas a técnicos que foram relacionados a este atendimento.
+    List<DeEntrega> deEntregas=new ArrayList<>();
+    for(var p:posses.listar())for(var i:p.itens())for(var at:i.atendimentos())if(at.atendimentoId().equals(id))deEntregas.add(new DeEntrega(p.id(),products.get(i.productId()),at.quantidade()));
+    model.addAttribute("deEntregas",deEntregas);
     return "atendimento";
   }
   @GetMapping("/atendimentos/{id}/retirada") public String withdrawalPage(@PathVariable Long id,Model model){return movementPage(id,model,"retirada");}
@@ -115,6 +119,7 @@ public class AtendimentoController {
     });
   }
 
+  public record DeEntrega(Long entregaId,ProductView produto,BigDecimal quantidade){}
   public record ItemForm(Long productId,BigDecimal quantidade,String responsavel,Boolean defeito,Boolean desfazer,LocalDateTime ocorridoEm,String dataRetirada,String horaRetirada,String dataDevolucao,String horaDevolucao,Long tecnicoId,String series){
     List<String> listaSeries(){return series==null?List.of():Arrays.asList(series.split("[\r\n,;]+"));}
     public LocalDateTime ocorridoEm(){

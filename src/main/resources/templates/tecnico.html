@@ -1,0 +1,24 @@
+<!doctype html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head(${f.name})}"></head><body><th:block th:replace="~{fragments :: shell}"></th:block><div class="main"><main class="page">
+<a class="back" th:href="@{/funcionarios}"><svg th:replace="~{fragments :: icon('arrow-left')}"></svg>Funcionários</a>
+<div class="page-head"><div><h1 th:text="${f.name}">Técnico</h1><p><span th:text="${f.tecnico} ? 'Técnico de campo' : 'Estoque'"></span><span th:if="${f.phone}" th:text="${' · ' + f.phone}"></span></p></div></div>
+
+<section class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>Com ele agora</h2><p class="sub">Tudo o que saiu para este funcionário e ainda não voltou nem foi usado.</p></div><span class="badge" th:classappend="${comEle.isEmpty()} ? 'ok' : 'warn'" th:text="${comEle.isEmpty()} ? 'Nada em mãos' : ${comEle.size() + ' item(ns)'}"></span></div>
+  <div class="table-wrap"><table class="responsive"><thead><tr><th>Item</th><th class="num">Quantidade</th><th>Origem</th><th>Desde</th></tr></thead><tbody>
+    <tr th:each="c:${comEle}"><td class="lead"><span class="strong" th:text="${c.produto != null} ? ${c.produto.nomeCompleto()} : 'Item'"></span><span class="sub" th:if="${c.produto}" th:text="${c.produto.codigo}"></span></td>
+      <td data-label="Quantidade" class="num warn-text" th:text="${@fmt.qty(c.quantidade) + (c.produto != null ? ' ' + c.produto.unidade : '')}"></td>
+      <td data-label="Origem"><a th:href="@{${c.link}}" th:text="${c.origem}"></a></td>
+      <td data-label="Desde" th:text="${c.desde != null} ? ${#temporals.format(c.desde,'dd/MM/yyyy')} : '—'"></td></tr>
+    <tr th:if="${comEle.isEmpty()}"><td colspan="4" class="empty">Nenhum material com este funcionário.</td></tr>
+  </tbody></table></div></section>
+
+<section class="card"><div class="card-head"><div><h2>Histórico</h2><p class="sub">Entregas, retiradas e devoluções em nome dele (últimas 100).</p></div></div>
+  <div class="table-wrap"><table class="responsive"><thead><tr><th>Data</th><th>O quê</th><th>Item</th><th class="num">Quantidade</th><th>Pelo estoque</th><th>Documento</th></tr></thead><tbody>
+    <tr th:each="x:${historico}"><td data-label="Data" th:text="${#temporals.format(x.realizadoEm,'dd/MM/yyyy HH:mm')}"></td>
+      <td data-label="O quê"><span class="badge" th:classappend="${x.tipo.name() == 'SAIDA'} ? 'warn' : 'ok'" th:text="${x.tipo.name() == 'SAIDA'} ? 'Levou' : 'Devolveu'"></span></td>
+      <td data-label="Item" th:text="${x.produto != null} ? ${x.produto.nome} : '—'"></td>
+      <td data-label="Quantidade" class="num" th:text="${@fmt.qty(x.quantidade)}"></td>
+      <td data-label="Pelo estoque" th:text="${x.responsavel}"></td>
+      <td data-label="Documento"><a th:if="${x.atendimentoId}" th:href="@{/atendimentos/{id}(id=${x.atendimentoId})}" th:text="${x.documento}"></a><a th:if="${x.atendimentoId == null and x.documento != null and #strings.startsWith(x.documento,'Posse #')}" th:href="@{/posses}" th:text="${'Entrega #' + #strings.substringAfter(x.documento,'#')}"></a><span th:if="${x.atendimentoId == null and (x.documento == null or !#strings.startsWith(x.documento,'Posse #'))}" th:text="${x.documento ?: '—'}"></span></td></tr>
+    <tr th:if="${historico.isEmpty()}"><td colspan="6" class="empty">Sem movimentações em nome deste funcionário.</td></tr>
+  </tbody></table></div></section>
+</main></div></body></html>

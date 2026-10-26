@@ -5,9 +5,9 @@
 <article class="line card" th:each="p:${posses}" th:with="hist=${historico.get('Posse #' + p.id)},saida=${hist != null and !hist.isEmpty()} ? ${hist[0]} : null,aberta=${p.itens.?[emPosse().signum() > 0].size() > 0}">
   <div class="card-head"><div>
     <h3><span th:text="${'Entrega #' + p.id}">Entrega</span> · <span th:text="${#temporals.format(p.dataSaida,'dd/MM/yyyy') + ' ' + #temporals.format(p.horaSaida,'HH:mm')}"></span></h3>
-    <p><b>Entregou (estoque):</b> <span th:text="${saida != null} ? ${saida.responsavel} : '—'"></span> &nbsp;→&nbsp; <b>Recebeu (técnico):</b> <span th:text="${tecnicos.get(p.tecnicoId)}"></span></p>
+    <p><b>Entregou (estoque):</b> <span th:text="${saida != null} ? ${saida.responsavel} : '—'"></span> &nbsp;→&nbsp; <b>Recebeu (técnico):</b> <a th:href="@{/funcionarios/{id}(id=${p.tecnicoId})}" th:text="${tecnicos.get(p.tecnicoId)}"></a></p>
     <span class="sub" th:if="${p.observacao}" th:text="${p.observacao}"></span>
-  </div><span class="badge" th:classappend="${aberta} ? 'warn' : 'ok'" th:text="${aberta} ? 'Com o técnico' : 'Resolvida'"></span></div>
+  </div><div class="actions"><span class="badge" th:classappend="${aberta} ? 'warn' : 'ok'" th:text="${aberta} ? 'Com o técnico' : 'Resolvida'"></span><a class="btn ghost sm" th:href="@{/posses/{id}/comprovante(id=${p.id})}" target="_blank">Comprovante</a></div></div>
   <div class="table-wrap"><table class="responsive">
     <thead><tr><th>Item</th><th class="num">Entregue</th><th class="num">Devolvido</th><th class="num">Usado</th><th class="num">Com o técnico</th><th>Devolução</th></tr></thead>
     <tbody><tr th:each="i:${p.itens}" th:with="prod=${itensPorId.get(i.productId)}">
