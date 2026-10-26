@@ -6,7 +6,7 @@
 <div class="main"><main class="page">
   <div class="page-head">
     <div><h1>Estoque</h1><p>Saldo no almoxarifado. O que está com técnicos aparece no painel.</p></div>
-    <div class="actions"><a class="btn ghost" th:href="@{/movimentos}"><svg th:replace="~{fragments :: icon('arrows')}"></svg>Entrada / saída</a><button class="btn" type="button" data-open="dlg-item"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo item</button></div>
+    <div class="actions"><a class="btn ghost" th:href="@{/movimentos}"><svg th:replace="~{fragments :: icon('arrows')}"></svg>Entrada / saída</a><a class="btn" href="/produtos/novo"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo item</a></div>
   </div>
   <th:block th:replace="~{fragments :: flash}"></th:block>
 
@@ -40,7 +40,6 @@
     </tbody>
   </table></div></section>
 
-  <dialog th:replace="~{fragments :: dlgNovoItem}"></dialog>
 </main></div>
 </body>
 </html>

@@ -122,6 +122,17 @@ public class EstoqueController {
     return "clientes";
   }
 
+  @org.springframework.beans.factory.annotation.Autowired private org.springframework.transaction.support.TransactionTemplate tx;
+  @GetMapping("/produtos/novo") public String newProductPage(Model model){model.addAttribute("pagina","estoque");model.addAttribute("fabricantes",catalog.manufacturers());model.addAttribute("funcionarios",registry.employees().stream().filter(Employee::active).map(Employee::name).sorted().toList());return "produto-novo";}
+  /** Cadastro e saldo inicial (com séries) numa só transação: se a entrada falhar, o item também não fica cadastrado. */
+  @PostMapping("/produtos/novo") public String createProductWithStock(@ModelAttribute ProductForm form,@RequestParam(required=false) BigDecimal quantidade,@RequestParam(required=false) String custo,@RequestParam(required=false) String series,@RequestParam(required=false) String responsavel,@RequestParam java.time.LocalDate data,@RequestParam java.time.LocalTime hora,@RequestParam(defaultValue="false") boolean continuar,RedirectAttributes flash){
+    Long[] id=new Long[1];
+    String r=run(flash,"/estoque","Item cadastrado.",()->tx.execute(st->{Product p=createProduct.execute(new CreateProductUseCase.Command(form.codigo(),form.nome(),form.categoria(),form.unidade(),form.estoqueMinimo(),form.tipoItem(),Boolean.TRUE.equals(form.controlaSerie()),form.fabricante()));id[0]=p.id();
+      if(quantidade!=null&&quantidade.signum()>0)lote.executar(new br.com.estoque.application.port.in.MovimentarLoteUseCase.Command(MovementType.ENTRADA,MovementReason.AJUSTE_MANUAL,java.time.LocalDateTime.of(data,hora),responsavel,null,null,"Saldo inicial no cadastro",List.of(new br.com.estoque.application.port.in.MovimentarLoteUseCase.Linha(p.id(),null,quantidade,custo==null||custo.isBlank()?null:new BigDecimal(custo.replace(",",".")),series==null||series.isBlank()?List.of():java.util.Arrays.asList(series.split("[\r\n,;]+"))))));
+      return p;}));
+    if(flash.getFlashAttributes().containsKey("erro"))return "redirect:/produtos/novo";
+    return continuar?"redirect:/produtos/novo":"redirect:/estoque/"+id[0];
+  }
   @PostMapping("/produtos") public String createProduct(@ModelAttribute ProductForm form,RedirectAttributes flash){
     return run(flash,"/estoque","Item cadastrado.",()->createProduct.execute(new CreateProductUseCase.Command(form.codigo(),form.nome(),form.categoria(),form.unidade(),form.estoqueMinimo(),form.tipoItem(),Boolean.TRUE.equals(form.controlaSerie()),form.fabricante())));
   }

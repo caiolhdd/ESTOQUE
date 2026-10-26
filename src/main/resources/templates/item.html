@@ -71,7 +71,7 @@
   <dialog id="dlg-saldo" aria-labelledby="dlg-saldo-t">
     <div class="card-head"><div><h2 id="dlg-saldo-t">Ajustar saldo</h2><p>Informe o saldo físico encontrado. O sistema registra somente a diferença como movimento de ajuste.</p></div><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
     <form class="card-body form" method="post" th:action="@{/estoque/{id}/saldo(id=${p.id})}">
-      <div class="field full"><label>Modelo</label><select name="modeloId" th:disabled="${modelos.isEmpty()}"><option value="" th:if="${modelos.isEmpty()}">Saldo geral do produto</option><option th:each="m:${modelos}" th:value="${m.id}" th:text="${m.nome+' — saldo atual: '+@fmt.qty(m.estoqueAtual)+' '+p.unidade}"></option></select><span class="sub" th:if="${!modelos.isEmpty()}">Como há modelos cadastrados, selecione qual deles foi contado.</span></div>
+      <div class="field full" th:unless="${modelos.isEmpty()}"><label>Modelo</label><select name="modeloId"><option th:each="m:${modelos}" th:value="${m.id}" th:text="${m.nome+' — saldo atual: '+@fmt.qty(m.estoqueAtual)+' '+p.unidade}"></option></select><span class="sub" th:if="${!modelos.isEmpty()}">Como há modelos cadastrados, selecione qual deles foi contado.</span></div>
       <div class="field"><label>Saldo físico desejado</label><input name="saldoDesejado" type="number" step="0.01" min="0" required></div>
       <div class="field"><label>Data</label><input name="data" type="date" th:value="${#temporals.format(#temporals.createNow(),'yyyy-MM-dd')}" required></div>
       <div class="field"><label>Hora</label><input name="hora" type="time" th:value="${#temporals.format(#temporals.createNow(),'HH:mm')}" required></div>

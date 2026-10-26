@@ -1,0 +1,39 @@
+<!doctype html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Novo item')}"></head><body><th:block th:replace="~{fragments :: shell}"></th:block><div class="main"><main class="page">
+<a class="back" th:href="@{/estoque}"><svg th:replace="~{fragments :: icon('arrow-left')}"></svg>Estoque</a>
+<div class="page-head"><div><h1>Novo item</h1><p>Cadastre o item e, se ele já estiver no estoque, informe quantos existem e os números de série — tudo nesta tela.</p></div></div>
+<th:block th:replace="~{fragments :: flash}"></th:block>
+<form method="post" th:action="@{/produtos/novo}" data-novo-item autocomplete="off">
+  <section class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>1. O que é o item</h2></div></div><div class="card-body form">
+    <div class="field full"><label for="n-tipo">Tipo</label><select id="n-tipo" name="tipoItem"><option value="PECA">Peça (pode ser usada no cliente)</option><option value="FERRAMENTA">Ferramenta (sempre volta)</option><option value="EQUIPAMENTO">Equipamento (pode ficar instalado)</option></select></div>
+    <div class="field"><label for="n-nome">Nome</label><input id="n-nome" name="nome" maxlength="160" required autofocus></div>
+    <div class="field"><label for="n-cod">Código / SKU</label><input id="n-cod" name="codigo" maxlength="60" placeholder="Ex.: FER-001" required></div>
+    <div class="field" data-pick-or-new><label for="n-fab">Fabricante</label>
+      <select id="n-fab" aria-label="Fabricante"><option value="">Sem fabricante</option><option th:each="f:${fabricantes}" th:value="${f.name}" th:text="${f.name}"></option><option value="__novo__">+ Novo fabricante…</option></select>
+      <input name="fabricante" maxlength="80" placeholder="Nome do novo fabricante" aria-label="Nome do novo fabricante" hidden></div>
+    <div class="field"><label for="n-un">Unidade</label><select id="n-un" name="unidade"><option value="UN">Unidade (UN)</option><option value="CX">Caixa (CX)</option><option value="PCT">Pacote (PCT)</option><option value="KG">Quilograma (KG)</option><option value="L">Litro (L)</option><option value="M">Metro (M)</option></select></div>
+    <div class="field"><label for="n-cat">Categoria <span class="hint">(opcional)</span></label><input id="n-cat" name="categoria" maxlength="100"></div>
+    <div class="field"><label for="n-min">Nível mínimo <span class="hint">(avisa no painel)</span></label><input id="n-min" name="estoqueMinimo" type="number" step="0.01" min="0" value="0"></div>
+    <label class="field full check"><input type="checkbox" name="controlaSerie" value="true" data-novo-serie> Cada unidade tem número de série</label>
+  </div></section>
+
+  <section class="card" style="margin-bottom:18px"><div class="card-head"><div><h2>2. Quantos existem agora</h2><p>Deixe 0 se o item ainda não chegou. Depois as entradas vêm por Recebimentos.</p></div></div><div class="card-body form">
+    <div class="field full" data-novo-series hidden><label for="n-series">Números de série <span class="hint">(um por linha; pode usar o leitor de código de barras)</span></label><textarea id="n-series" name="series" rows="5"></textarea><span class="sub" data-novo-contagem></span></div>
+    <div class="field"><label for="n-qtd">Quantidade em estoque</label><input id="n-qtd" name="quantidade" type="number" step="0.01" min="0" value="0"></div>
+    <div class="field"><label for="n-custo">Custo unitário <span class="hint">(opcional)</span></label><input id="n-custo" name="custo" inputmode="decimal" placeholder="0,00"></div>
+  </div></section>
+
+  <section class="card" data-novo-registro><div class="card-head"><div><h2>3. Quem conferiu</h2><p>Só é pedido quando há quantidade.</p></div></div><div class="card-body form">
+    <div class="field"><label for="n-resp">Responsável</label><select id="n-resp" name="responsavel" data-combobox><option value="">Selecione o funcionário</option><option th:each="f:${funcionarios}" th:value="${f}" th:text="${f}"></option></select></div>
+    <div class="field"><label for="n-data">Data</label><input id="n-data" name="data" type="date" th:value="${#temporals.format(#temporals.createNow(),'yyyy-MM-dd')}" required></div>
+    <div class="field"><label for="n-hora">Hora</label><input id="n-hora" name="hora" type="time" th:value="${#temporals.format(#temporals.createNow(),'HH:mm')}" required></div>
+  </div>
+  <div class="card-body"><div class="form-actions"><a class="btn ghost" th:href="@{/estoque}">Cancelar</a><button class="btn ghost" type="submit" name="continuar" value="true">Salvar e cadastrar outro</button><button class="btn" type="submit">Salvar item</button></div></div></section>
+</form>
+</main></div>
+<script>
+(()=>{const f=document.querySelector('[data-novo-item]'),serie=f.querySelector('[data-novo-serie]'),bloco=f.querySelector('[data-novo-series]'),txt=bloco.querySelector('textarea'),qtd=f.quantidade,cont=f.querySelector('[data-novo-contagem]'),resp=f.responsavel,un=f.unidade;
+  const contar=()=>{const n=txt.value.split(/[\r\n,;]+/).map(s=>s.trim()).filter(Boolean).length;if(serie.checked){qtd.value=n;cont.textContent=n+' número(s) de série'}resp.required=Number(qtd.value)>0};
+  serie.addEventListener('change',()=>{bloco.hidden=!serie.checked;qtd.readOnly=serie.checked;if(serie.checked){un.value='UN';qtd.step='1'}else{txt.value='';cont.textContent='';qtd.step='0.01'}contar()});
+  txt.addEventListener('input',contar);qtd.addEventListener('input',contar);})();
+</script>
+</body></html>
