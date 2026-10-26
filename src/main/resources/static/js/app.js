@@ -240,7 +240,7 @@ document.querySelectorAll('form[data-movement]').forEach(form=>{
 
 // Escolher numa lista ou cadastrar novo: o select preenche o campo enviado; "__novo__" mostra o campo para digitar.
 document.querySelectorAll('[data-pick-or-new]').forEach(box=>{
-  const sel=box.querySelector('select'), input=box.querySelector('input');
+  const sel=box.querySelector('select'), input=box.querySelector('input[name]');
   sel.addEventListener('change',()=>{
     const novo=sel.value==='__novo__';
     input.hidden=!novo; input.required=novo; input.value=novo?'':sel.value;
@@ -274,7 +274,6 @@ document.querySelectorAll('[data-pick-or-new]').forEach(box=>{
 (()=>{document.querySelectorAll('[data-atendimento-painel="devolucao"] table').forEach(t=>{const h=t.querySelectorAll('thead th');['Item','Saiu','Retornou','Consumido','Em aberto','Ações'].forEach((v,i)=>{if(h[i])h[i].textContent=v});const labels=['Item','Saiu','Retornou','Consumido no cliente','Em aberto','Ações'];t.querySelectorAll('tbody tr').forEach(tr=>tr.querySelectorAll('td').forEach((td,i)=>{if(labels[i])td.dataset.label=labels[i]}));t.querySelectorAll('tbody td.lead > .sub').forEach((el,i)=>{if(i===1)el.hidden=true})})})();
 
 // A tela de resumo não repete o conteúdo das telas de retirada e devolução.
-(()=>{const m=location.pathname.match(/^\/atendimentos\/(\d+)$/);if(!m)return;document.querySelector('[data-atendimento-abas]')?.remove();document.querySelectorAll('[data-atendimento-painel]').forEach(el=>el.remove());const head=document.querySelector('.page-head');if(head&&!document.querySelector('a[href$="/retirada"]')){const nav=document.createElement('div');nav.className='actions atendimento-acoes';nav.innerHTML=`<a class="btn" href="/atendimentos/${m[1]}/retirada">Registrar retirada</a><a class="btn ghost" href="/atendimentos/${m[1]}/devolucao">Registrar devolução</a>`;head.insertAdjacentElement('afterend',nav)}})();
 
 // Visualização ampliada das fotos da tabela de estoque, sem sair do cadastro.
 (()=>{const imagens=document.querySelectorAll('#tabela-estoque img.thumb');if(!imagens.length)return;let dialog=document.getElementById('dlg-foto-estoque');if(!dialog){dialog=document.createElement('dialog');dialog.id='dlg-foto-estoque';dialog.className='dialog-foto-estoque';dialog.innerHTML='<button type="button" class="icon-btn" data-fechar-foto aria-label="Fechar">×</button><img alt="Foto ampliada"><p></p>';document.body.appendChild(dialog);dialog.addEventListener('click',e=>{if(e.target===dialog||e.target.matches('[data-fechar-foto]'))dialog.close()})}const grande=dialog.querySelector('img'),titulo=dialog.querySelector('p');imagens.forEach(img=>img.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();grande.src=img.currentSrc||img.src;titulo.textContent=img.closest('a')?.querySelector('.strong')?.textContent||'Foto do item';dialog.showModal()}))})();

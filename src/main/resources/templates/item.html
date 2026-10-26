@@ -6,7 +6,7 @@
 <div class="main"><main class="page">
   <a class="back" th:href="@{/estoque}"><svg th:replace="~{fragments :: icon('arrow-left')}"></svg>Estoque</a>
   <div class="page-head">
-    <div><h1 th:text="${p.nome}">Item</h1><p><span th:text="${p.codigo}"></span><span th:if="${p.fabricante}" th:text="${' · ' + p.fabricante}"></span> · <span th:replace="~{fragments :: kind(${p.tipoItem})}"></span><span th:if="${p.categoria}" th:text="${' · ' + p.categoria}"></span></p></div>
+    <div><h1 th:text="${p.nome}">Item</h1><p class="sub" th:if="${apelidos[p.id]}" th:text="${'Também chamado de: ' + apelidos[p.id]}"></p><p><span th:text="${p.codigo}"></span><span th:if="${p.fabricante}" th:text="${' · ' + p.fabricante}"></span> · <span th:replace="~{fragments :: kind(${p.tipoItem})}"></span><span th:if="${p.categoria}" th:text="${' · ' + p.categoria}"></span></p></div>
   </div>
   <th:block th:replace="~{fragments :: flash}"></th:block>
 
@@ -60,7 +60,7 @@
       <div class="field" data-pick-or-new><label>Fabricante</label><select aria-label="Fabricante" data-current-fabricante="true"><option value="">Sem fabricante</option><option th:each="f:${fabricantes}" th:value="${f.name}" th:text="${f.name}" th:selected="${f.name == p.fabricante}"></option><option value="__novo__">+ Novo fabricante…</option></select><input name="fabricante" maxlength="80" autocomplete="off" placeholder="Nome do novo fabricante" aria-label="Nome do novo fabricante" hidden></div>
       <div class="field" data-pick-or-new><label for="e-cat">Categoria</label><select id="e-cat" aria-label="Categoria"><option value="">Sem categoria</option><option th:each="c:${categorias}" th:value="${c}" th:text="${c}" th:selected="${c == p.categoria}"></option><option value="__novo__">+ Nova categoria…</option></select><input name="categoria" maxlength="100" autocomplete="off" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" hidden></div>
       <div class="field"><label>Unidade</label><select name="unidade"><option value="UN" th:selected="${p.unidade == 'UN'}">Unidade (UN)</option><option value="CX" th:selected="${p.unidade == 'CX'}">Caixa (CX)</option><option value="PCT" th:selected="${p.unidade == 'PCT'}">Pacote (PCT)</option><option value="KG" th:selected="${p.unidade == 'KG'}">Quilograma (KG)</option><option value="L" th:selected="${p.unidade == 'L'}">Litro (L)</option><option value="M" th:selected="${p.unidade == 'M'}">Metro (M)</option></select></div>
-      <div class="field"><label>Nível mínimo</label><input name="estoqueMinimo" type="number" step="0.01" min="0" required th:value="${p.estoqueMinimo}"></div>
+      <div class="field full"><label>Outros nomes <span class="hint">(separados por vírgula; entram na busca)</span></label><input name="apelidos" maxlength="500" th:value="${apelidos[p.id]}" placeholder="Ex.: fio PP, cabinho"></div><div class="field"><label>Nível mínimo</label><input name="estoqueMinimo" type="number" step="0.01" min="0" required th:value="${p.estoqueMinimo}"></div>
       <label class="field full check"><input type="checkbox" name="controlaSerie" value="true" th:checked="${p.controlaSerie}"> Controlar unidades por número de série</label>
       <div class="form-actions"><button class="btn" type="submit">Salvar alterações</button></div>
     </form>

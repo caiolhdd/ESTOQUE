@@ -56,7 +56,7 @@
       <div class="item-row">
         <select name="itemId" aria-label="Item" required data-combobox><option value="">Selecione o item</option>
           <optgroup th:each="k:${tiposItem}" th:label="${k.name() == 'PECA'} ? 'Peças' : (${k.name() == 'FERRAMENTA'} ? 'Ferramentas' : 'Equipamentos')">
-            <option th:each="p:${produtos}" th:if="${p.tipoItem == k}" th:value="${p.id}" th:disabled="${p.estoqueAtual.signum() <= 0}" th:text="${p.nomeCompleto() + ' · ' + p.codigo + ' (' + @fmt.qty(p.estoqueAtual) + ' ' + p.unidade + ')'}"></option>
+            <option th:each="p:${produtos}" th:data-busca="${apelidos[p.id]}" th:if="${p.tipoItem == k}" th:value="${p.id}" th:disabled="${p.estoqueAtual.signum() <= 0}" th:text="${p.nomeCompleto() + ' · ' + p.codigo + ' (' + @fmt.qty(p.estoqueAtual) + ' ' + p.unidade + ')'}"></option>
           </optgroup></select>
         <input name="quantidade" type="number" step="0.01" min="0.01" value="1" required aria-label="Quantidade"><label class="btn ghost sm" title="Foto do item na saída"><svg th:replace="~{fragments :: icon('camera')}"></svg><span>Foto</span><input name="foto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onchange="this.previousElementSibling.textContent=this.files.length?'Foto ✓':'Foto'"></label>
         <button class="icon-btn" type="button" data-remove-row aria-label="Remover item"><svg th:replace="~{fragments :: icon('x')}"></svg></button>

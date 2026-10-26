@@ -19,3 +19,5 @@
 .combo-empty{padding:18px;text-align:center;font-size:14px;color:var(--muted)}
 .combo-opt[hidden],.combo-group[hidden],.combo-empty[hidden],.combo-pop[hidden]{display:none}
 dialog .combo-pop{position:fixed;left:auto;right:auto;top:auto}
+
+.combo-apelidos{display:block;font-size:12px;color:var(--muted)}

@@ -33,12 +33,14 @@ public class EstoqueController {
   private final AjustarSaldoUseCase ajustarSaldo; private final MovimentarLoteUseCase lote; private final GetDashboardUseCase dashboard; private final PhotoUseCase photos;
   private final CatalogQuery catalog; private final ServicoAuditoria auditoria; private final SpringDataUnidadeSerializadaRepository unidades;
   private final SpringDataFotoUnidadeSerializadaRepository fotosUnidades; private final TransactionTemplate tx; private final TelaViews telas;
+  private final br.com.estoque.adapter.out.persistence.SpringDataProductRepository produtosRepo;
 
   public EstoqueController(CreateProductUseCase createProduct,GerenciarProdutoUseCase gerenciarProduto,GerenciarModeloProdutoUseCase gerenciarModelo,AjustarSaldoUseCase ajustarSaldo,
                            MovimentarLoteUseCase lote,GetDashboardUseCase dashboard,PhotoUseCase photos,CatalogQuery catalog,ServicoAuditoria auditoria,
-                           SpringDataUnidadeSerializadaRepository unidades,SpringDataFotoUnidadeSerializadaRepository fotosUnidades,TransactionTemplate tx,TelaViews telas){
+                           SpringDataUnidadeSerializadaRepository unidades,SpringDataFotoUnidadeSerializadaRepository fotosUnidades,TransactionTemplate tx,TelaViews telas,
+                           br.com.estoque.adapter.out.persistence.SpringDataProductRepository produtosRepo){
     this.createProduct=createProduct;this.gerenciarProduto=gerenciarProduto;this.gerenciarModelo=gerenciarModelo;this.ajustarSaldo=ajustarSaldo;this.lote=lote;this.dashboard=dashboard;
-    this.photos=photos;this.catalog=catalog;this.auditoria=auditoria;this.unidades=unidades;this.fotosUnidades=fotosUnidades;this.tx=tx;this.telas=telas;
+    this.photos=photos;this.catalog=catalog;this.auditoria=auditoria;this.unidades=unidades;this.fotosUnidades=fotosUnidades;this.tx=tx;this.telas=telas;this.produtosRepo=produtosRepo;
   }
 
   @GetMapping("/estoque") public String stock(Model model){
@@ -67,10 +69,11 @@ public class EstoqueController {
   @GetMapping("/produtos/novo") public String newProductPage(Model model){model.addAttribute("pagina","estoque");model.addAttribute("fabricantes",catalog.manufacturers());model.addAttribute("categorias",telas.categorias());model.addAttribute("funcionarios",telas.nomesFuncionariosAtivos());return "produto-novo";}
   /** Cadastro e saldo inicial (com séries) numa só transação: se a entrada falhar, o item também não fica cadastrado. */
   @PostMapping("/produtos/novo") public String createProductWithStock(@ModelAttribute ProductForm form,@RequestParam(required=false) BigDecimal quantidade,@RequestParam(required=false) String custo,@RequestParam(required=false) String series,
-                                                                      @RequestParam(required=false) String responsavel,@RequestParam LocalDate data,@RequestParam LocalTime hora,@RequestParam(defaultValue="false") boolean continuar,RedirectAttributes flash){
+                                                                      @RequestParam(required=false) String responsavel,@RequestParam LocalDate data,@RequestParam LocalTime hora,@RequestParam(defaultValue="false") boolean continuar,
+                                                                      @RequestParam(required=false) String apelidos,RedirectAttributes flash){
     Long[] id=new Long[1];
     run(flash,"/estoque","Item cadastrado.",()->tx.execute(st->{
-      Product p=createProduct.execute(form.command());id[0]=p.id();
+      Product p=createProduct.execute(form.command());id[0]=p.id();produtosRepo.definirApelidos(p.id(),ApelidosNasTelas.normalizar(apelidos));
       if(quantidade!=null&&quantidade.signum()>0){
         var linha=new MovimentarLoteUseCase.Linha(p.id(),null,quantidade,custo==null||custo.isBlank()?null:new BigDecimal(custo.replace(",",".")),series==null||series.isBlank()?List.of():Arrays.asList(series.split("[\r\n,;]+")));
         lote.executar(new MovimentarLoteUseCase.Command(MovementType.ENTRADA,MovementReason.AJUSTE_MANUAL,LocalDateTime.of(data,hora),responsavel,null,null,"Saldo inicial no cadastro",List.of(linha)));
@@ -81,7 +84,7 @@ public class EstoqueController {
     return continuar?"redirect:/produtos/novo":"redirect:/estoque/"+id[0];
   }
   @PostMapping("/produtos") public String createProduct(@ModelAttribute ProductForm form,RedirectAttributes flash){return run(flash,"/estoque","Item cadastrado.",()->createProduct.execute(form.command()));}
-  @PostMapping("/produtos/{id}") public String updateProduct(@PathVariable Long id,@ModelAttribute ProductForm form,HttpSession sessao,RedirectAttributes flash){
+  @PostMapping("/produtos/{id}") public String updateProduct(@PathVariable Long id,@ModelAttribute ProductForm form,@RequestParam(required=false) String apelidos,HttpSession sessao,RedirectAttributes flash){
     return run(flash,"/estoque/"+id,"Cadastro do item atualizado.",()->{
       var antigo=dashboard.execute().products().stream().filter(p->p.id().equals(id)).findFirst().orElseThrow();Long usuario=(Long)sessao.getAttribute("usuarioId");
       auditoria.registrar(usuario,"produto",id,"codigo",antigo.sku(),form.codigo());
@@ -91,6 +94,7 @@ public class EstoqueController {
       auditoria.registrar(usuario,"produto",id,"estoque_minimo",antigo.minimumStock().toString(),String.valueOf(form.estoqueMinimo()));
       auditoria.registrar(usuario,"produto",id,"tipo_item",antigo.kind().name(),String.valueOf(form.tipoItem()));
       auditoria.registrar(usuario,"produto",id,"controla_serie",String.valueOf(antigo.serialized()),String.valueOf(Boolean.TRUE.equals(form.controlaSerie())));
+      if(apelidos!=null)produtosRepo.definirApelidos(id,ApelidosNasTelas.normalizar(apelidos));
       return gerenciarProduto.atualizar(id,new GerenciarProdutoUseCase.Dados(form.codigo(),form.nome(),form.categoria(),form.unidade(),form.estoqueMinimo(),form.tipoItem(),Boolean.TRUE.equals(form.controlaSerie()),form.fabricante()));
     });
   }

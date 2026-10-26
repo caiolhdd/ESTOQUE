@@ -10,3 +10,5 @@ playwright-report/
 test-results/
 arquivos/
 iniciar.ps1
+e2e/test-results/
+e2e/relatorio/

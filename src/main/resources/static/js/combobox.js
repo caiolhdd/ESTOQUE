@@ -36,8 +36,9 @@ function combobox(sel){
     const add=(o,parent)=>{
       if(o.value==='')return;
       const d=document.createElement('div');
-      d.className='combo-opt';d.setAttribute('role','option');d.dataset.value=o.value;d.dataset.text=norm(o.text);
-      d.innerHTML='<span class="combo-check">'+CHECK+'</span><span>'+esc(o.text)+'</span>';
+      d.className='combo-opt';d.setAttribute('role','option');d.dataset.value=o.value;d.dataset.text=norm(o.text+' '+(o.dataset.busca||''));
+      // Outros nomes do item: a busca também acha por eles e eles aparecem embaixo do nome.
+      d.innerHTML='<span class="combo-check">'+CHECK+'</span><span>'+esc(o.text)+(o.dataset.busca?'<small class="combo-apelidos">também: '+esc(o.dataset.busca)+'</small>':'')+'</span>';
       if(o.disabled)d.setAttribute('aria-disabled','true');
       d.setAttribute('aria-selected',String(o.selected));
       parent.append(d);

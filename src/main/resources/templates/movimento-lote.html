@@ -38,7 +38,7 @@
       <div class="card-body" data-lote-linhas>
         <div class="form lote-linha" data-lote-linha>
           <div class="field full"><label>Item</label><select name="produtoId" required data-lote-item data-combobox><option value="">Selecione</option>
-            <option th:each="p:${produtos}" th:value="${p.id}" th:text="${p.nome + ' · ' + p.codigo + ' · saldo ' + @fmt.qty(p.estoqueAtual) + ' ' + p.unidade}" th:attr="data-serie=${p.controlaSerie},data-disponiveis=${disponiveis.get(p.id)}"></option></select></div>
+            <option th:each="p:${produtos}" th:data-busca="${apelidos[p.id]}" th:value="${p.id}" th:text="${p.nome + ' · ' + p.codigo + ' · saldo ' + @fmt.qty(p.estoqueAtual) + ' ' + p.unidade}" th:attr="data-serie=${p.controlaSerie},data-disponiveis=${disponiveis.get(p.id)}"></option></select></div>
           <div class="field" data-lote-modelo hidden><label>Modelo</label><select name="modeloId"><option value="">Selecione</option><option th:each="m:${modelos}" th:if="${m.ativo}" th:value="${m.id}" th:text="${m.nome}" th:attr="data-produto=${m.produtoId}"></option></select></div>
           <div class="field"><label>Quantidade</label><input name="quantidade" type="number" step="0.01" min="0.01" required></div>
           <div class="field" th:if="${tipo.name() == 'ENTRADA'}"><label>Custo unitário <span class="hint">(opcional, atualiza o custo médio)</span></label><input name="custo" inputmode="decimal" placeholder="0,00"></div>

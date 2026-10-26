@@ -26,7 +26,7 @@
     </dl>
     <div class="card-body" style="border-top:1px solid var(--line)"><form class="inline-form" method="post" th:action="@{/atendimentos/{id}/editar-dados(id=${a.id})}"><label>Tipo <select name="tipo"><option th:each="t:${tiposAtendimento}" th:value="${t.nome}" th:text="${t.nome}" th:selected="${t.nome == a.tipo}"></option></select></label><label>Data <input type="date" name="dataAtendimento" th:value="${a.dataAtendimento}" required></label><button class="btn ghost sm" type="submit">Salvar dados</button></form><div class="sub" th:if="${a.descricao}" th:text="${a.descricao}"></div></div>
   </section>
-  <section class="card" data-atendimento-painel="devolucao">
+  <section class="card">
     <div class="card-head"><div><h2>Itens retirados</h2><p>Cada item tem seu próprio controle de saída, devolução, consumo e fotos. Ferramentas sempre devem voltar.</p></div></div>
     <div class="table-wrap"><table class="responsive">
       <thead><tr><th>Item</th><th class="num">Retirado</th><th class="num">Devolvido</th><th class="num">Usado</th><th class="num">Com o técnico</th><th>Ações</th></tr></thead>

@@ -12,6 +12,7 @@
       <input name="fabricante" maxlength="80" placeholder="Nome do novo fabricante" aria-label="Nome do novo fabricante" hidden></div>
     <div class="field"><label for="n-un">Unidade</label><select id="n-un" name="unidade"><option value="UN">Unidade (UN)</option><option value="CX">Caixa (CX)</option><option value="PCT">Pacote (PCT)</option><option value="KG">Quilograma (KG)</option><option value="L">Litro (L)</option><option value="M">Metro (M)</option></select></div>
     <div class="field" data-pick-or-new><label for="n-cat">Categoria</label><select id="n-cat" aria-label="Categoria"><option value="">Sem categoria</option><option th:each="c:${categorias}" th:value="${c}" th:text="${c}"></option><option value="__novo__">+ Nova categoria…</option></select><input name="categoria" maxlength="100" autocomplete="off" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" hidden></div>
+    <div class="field full"><label for="n-apelidos">Outros nomes <span class="hint">(opcional; como o pessoal também chama, separados por vírgula)</span></label><input id="n-apelidos" name="apelidos" maxlength="500" placeholder="Ex.: fio PP, cabinho, cabo 2 vias"></div>
     <div class="field"><label for="n-min">Nível mínimo <span class="hint">(avisa no painel)</span></label><input id="n-min" name="estoqueMinimo" type="number" step="0.01" min="0" value="0"></div>
     <label class="field full check"><input type="checkbox" name="controlaSerie" value="true" data-novo-serie> Cada unidade tem número de série</label>
   </div></section>
