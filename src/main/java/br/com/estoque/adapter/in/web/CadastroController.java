@@ -14,6 +14,11 @@ import br.com.estoque.adapter.out.persistence.SpringDataServiceTypeRepository;
 import br.com.estoque.application.port.in.CatalogQuery;
 import br.com.estoque.application.port.in.ManageRegistryUseCase;
 import br.com.estoque.application.port.out.ManufacturerRepositoryPort;
+import br.com.estoque.application.port.out.SupplierRepositoryPort;
+import br.com.estoque.application.port.in.ReceivingUseCase;
+import br.com.estoque.domain.purchasing.Cnpj;
+import br.com.estoque.domain.purchasing.GoodsReceipt;
+import br.com.estoque.domain.purchasing.Supplier;
 import br.com.estoque.domain.catalog.Manufacturer;
 import br.com.estoque.domain.people.Client;
 import jakarta.servlet.http.HttpSession;
@@ -27,15 +32,17 @@ import java.util.stream.Collectors;
 import static br.com.estoque.adapter.in.web.TelaViews.*;
 import static br.com.estoque.adapter.in.web.WebActions.run;
 
-/** Cadastros simples: funcionários, clientes, fabricantes, categorias, motivos e tipos de atendimento. */
+/** Cadastros simples: funcionários, clientes, fornecedores, fabricantes, categorias, motivos e tipos de atendimento. */
 @Controller
 public class CadastroController {
   private final ManageRegistryUseCase registry; private final SpringDataServiceTypeRepository serviceTypes; private final ServicoAuditoria auditoria; private final TelaViews telas;
   private final ManufacturerRepositoryPort fabricantes; private final CatalogQuery catalog;
   private final SpringDataCategoriaRepository categorias; private final SpringDataProductRepository produtosRepo; private final TransactionTemplate tx; private final SpringDataMotivoMovimentoRepository motivos;
+  private final SupplierRepositoryPort fornecedores; private final ReceivingUseCase receiving;
   public CadastroController(ManageRegistryUseCase registry,SpringDataServiceTypeRepository serviceTypes,ServicoAuditoria auditoria,TelaViews telas,ManufacturerRepositoryPort fabricantes,CatalogQuery catalog,
-                            SpringDataCategoriaRepository categorias,SpringDataProductRepository produtosRepo,TransactionTemplate tx,SpringDataMotivoMovimentoRepository motivos){
-    this.registry=registry;this.serviceTypes=serviceTypes;this.auditoria=auditoria;this.telas=telas;this.fabricantes=fabricantes;this.catalog=catalog;this.categorias=categorias;this.produtosRepo=produtosRepo;this.tx=tx;this.motivos=motivos;
+                            SpringDataCategoriaRepository categorias,SpringDataProductRepository produtosRepo,TransactionTemplate tx,SpringDataMotivoMovimentoRepository motivos,
+                            SupplierRepositoryPort fornecedores,ReceivingUseCase receiving){
+    this.registry=registry;this.serviceTypes=serviceTypes;this.auditoria=auditoria;this.telas=telas;this.fabricantes=fabricantes;this.catalog=catalog;this.categorias=categorias;this.produtosRepo=produtosRepo;this.tx=tx;this.motivos=motivos;this.fornecedores=fornecedores;this.receiving=receiving;
   }
 
   @GetMapping("/funcionarios") public String employees(Model model){
@@ -53,6 +60,31 @@ public class CadastroController {
   @PostMapping("/clientes") public String createClient(@RequestParam String nome,@RequestParam(required=false) String documento,@RequestParam(required=false) String endereco,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"/clientes","Cliente cadastrado.",()->registry.createClient(nome,documento,endereco,telefone));}
   @PostMapping("/clientes/{id}") public String updateClient(@PathVariable Long id,@RequestParam String nome,@RequestParam(required=false) String documento,@RequestParam(required=false) String endereco,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"/clientes","Cliente atualizado.",()->registry.updateClient(id,nome,documento,endereco,telefone));}
   @PostMapping("/clientes/{id}/excluir") public String deleteClient(@PathVariable Long id,RedirectAttributes flash){return run(flash,"/clientes","Cliente excluído.",()->{registry.deleteClient(id);return null;});}
+
+  @GetMapping("/fornecedores") public String suppliers(Model model){
+    model.addAttribute("pagina","fornecedores");
+    model.addAttribute("fornecedores",fornecedores.findAll().stream().sorted(Comparator.comparing(Supplier::name,String.CASE_INSENSITIVE_ORDER)).toList());
+    // Notas de cada fornecedor, a mais recente primeiro.
+    model.addAttribute("notasPorFornecedor",receiving.all().stream().filter(r->r.supplierId()!=null)
+      .sorted(Comparator.comparing(GoodsReceipt::issuedAt,Comparator.nullsLast(Comparator.reverseOrder()))).collect(Collectors.groupingBy(GoodsReceipt::supplierId,LinkedHashMap::new,Collectors.toList())));
+    return "fornecedores";
+  }
+  @PostMapping("/fornecedores") public String createSupplier(@RequestParam String cnpj,@RequestParam String nome,@RequestParam(required=false) String telefone,@RequestParam(required=false) String email,RedirectAttributes flash){
+    return run(flash,"/fornecedores","Fornecedor cadastrado.",()->{
+      Cnpj c=new Cnpj(cnpj);
+      if(fornecedores.findByCnpj(c).isPresent())throw new IllegalArgumentException("Já existe um fornecedor com o CNPJ "+c.formatted()+".");
+      return fornecedores.save(Supplier.create(c,nome,vazio(telefone),vazio(email)));
+    });
+  }
+  /** O CNPJ não muda: é por ele que a NF-e encontra o fornecedor. */
+  @PostMapping("/fornecedores/{id}") public String updateSupplier(@PathVariable Long id,@RequestParam String nome,@RequestParam(required=false) String telefone,@RequestParam(required=false) String email,HttpSession sessao,RedirectAttributes flash){
+    return run(flash,"/fornecedores","Fornecedor atualizado.",()->{
+      var f=fornecedores.findById(id).orElseThrow(()->new IllegalArgumentException("Fornecedor não encontrado."));
+      auditoria.registrar((Long)sessao.getAttribute("usuarioId"),"fornecedor",id,"cadastro",f.name()+" · "+f.phone()+" · "+f.email(),nome.trim()+" · "+vazio(telefone)+" · "+vazio(email));
+      return fornecedores.save(new Supplier(id,f.cnpj(),nome,vazio(telefone),vazio(email)));
+    });
+  }
+  private static String vazio(String v){return v==null||v.isBlank()?null:v.trim();}
 
   @GetMapping("/fabricantes") public String manufacturers(Model model){
     model.addAttribute("pagina","fabricantes");

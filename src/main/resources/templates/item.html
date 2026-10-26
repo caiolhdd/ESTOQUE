@@ -10,7 +10,7 @@
   </div>
   <th:block th:replace="~{fragments :: flash}"></th:block>
 
-  <div class="actions" style="margin-bottom:18px"><button class="btn" type="button" data-open="dlg-editar-item">Editar cadastro</button><form th:if="${p.ativo}" method="post" th:action="@{/produtos/{id}/desativar(id=${p.id})}" data-confirm="Desativar este item? O histórico será preservado."><button class="btn ghost" type="submit">Desativar</button></form><form th:unless="${p.ativo}" method="post" th:action="@{/produtos/{id}/reativar(id=${p.id})}"><button class="btn" type="submit">Reativar</button></form><span th:if="${!p.ativo}" class="badge warn">Desativado</span></div>
+  <div class="actions" style="margin-bottom:18px"><button class="btn" type="button" data-ir-etapa="cadastro">Editar cadastro</button><form th:if="${p.ativo}" method="post" th:action="@{/produtos/{id}/desativar(id=${p.id})}" data-confirm="Desativar este item? O histórico será preservado."><button class="btn ghost" type="submit">Desativar</button></form><form th:unless="${p.ativo}" method="post" th:action="@{/produtos/{id}/reativar(id=${p.id})}"><button class="btn" type="submit">Reativar</button></form><span th:if="${!p.ativo}" class="badge warn">Desativado</span></div>
 
   <section class="card" style="margin-bottom:18px">
     <dl class="summary" style="margin:0">
@@ -20,11 +20,11 @@
     </dl>
   </section>
 
-  <section class="card" id="entrada" style="margin-bottom:18px" th:if="${p.ativo}" th:with="emEstoque=${#lists.size(unidades.?[situacao == 'EM_ESTOQUE'])},faltam=${p.estoqueAtual.intValue() - emEstoque}">
-    <div class="card-head"><div><h2>Atualizar estoque</h2><p class="sub">Tudo aqui mesmo, sem abrir janelas.</p></div>
-      <div class="tabs" data-etapas><button type="button" aria-pressed="true" data-etapa="chegou">Chegou mais</button><button type="button" aria-pressed="false" data-etapa="series" th:if="${p.controlaSerie and faltam > 0}" th:text="${'Números de série que faltam (' + faltam + ')'}"></button></div></div>
+  <section class="card" id="entrada" style="margin-bottom:18px" th:with="emEstoque=${#lists.size(unidades.?[situacao == 'EM_ESTOQUE'])},faltam=${p.estoqueAtual.intValue() - emEstoque}">
+    <div class="card-head"><div><h2>Atualizar item</h2><p class="sub">Tudo aqui mesmo, sem abrir janelas.</p></div>
+      <div class="tabs" data-etapas><button type="button" th:attr="aria-pressed=${p.ativo}" data-etapa="chegou" th:if="${p.ativo}">Chegou mais</button><button type="button" aria-pressed="false" data-etapa="saldo">Corrigir saldo (contagem)</button><button type="button" aria-pressed="false" data-etapa="series" th:if="${p.ativo and p.controlaSerie and faltam > 0}" th:text="${'Números de série que faltam (' + faltam + ')'}"></button><button type="button" th:attr="aria-pressed=${!p.ativo}" data-etapa="cadastro">Editar cadastro</button></div></div>
 
-    <form class="card-body form" method="post" th:action="@{/estoque/{id}/entrada(id=${p.id})}" data-etapa-painel="chegou" autocomplete="off">
+    <form class="card-body form" method="post" th:action="@{/estoque/{id}/entrada(id=${p.id})}" data-etapa-painel="chegou" th:if="${p.ativo}" autocomplete="off">
       <div class="field"><label>Motivo</label><select name="motivoId" required><option th:each="m:${motivosEntrada}" th:value="${m.id}" th:text="${m.nome}"></option></select></div>
       <div class="field" th:unless="${modelos.isEmpty()}"><label>Modelo</label><select name="modeloId" required><option value="">Selecione</option><option th:each="m:${modelos}" th:if="${m.ativo}" th:value="${m.id}" th:text="${m.nome}"></option></select></div>
       <div class="field full" th:if="${p.controlaSerie}"><label>Números de série que chegaram <span class="hint">(um por linha; pode usar o leitor)</span></label><textarea name="series" rows="4" required data-conta-series></textarea></div>
@@ -37,24 +37,45 @@
       <div class="form-actions"><button class="btn" type="submit">Registrar entrada</button></div>
     </form>
 
-    <form class="card-body form" method="post" th:action="@{/estoque/{id}/unidades/varias(id=${p.id})}" data-etapa-painel="series" hidden th:if="${p.controlaSerie and faltam > 0}" autocomplete="off">
+    <form class="card-body form" method="post" th:action="@{/estoque/{id}/unidades/varias(id=${p.id})}" data-etapa-painel="series" hidden th:if="${p.ativo and p.controlaSerie and faltam > 0}" autocomplete="off">
       <p class="sub field full" th:text="${'O saldo já tem ' + p.estoqueAtual.intValue() + ' unidade(s), mas só ' + emEstoque + ' com número de série. Informe até ' + faltam + ' número(s).'}"></p>
       <div class="field full"><label>Números de série <span class="hint">(um por linha)</span></label><textarea name="series" rows="5" required></textarea></div>
       <div class="field" th:unless="${modelos.isEmpty()}"><label>Modelo <span class="hint">(opcional)</span></label><select name="modeloId"><option value="">Sem modelo</option><option th:each="m:${modelos}" th:value="${m.id}" th:text="${m.nome}"></option></select></div>
       <div class="form-actions"><button class="btn" type="submit">Cadastrar números de série</button></div>
     </form>
+  
+    <form class="card-body form" data-etapa-painel="saldo" hidden method="post" th:action="@{/estoque/{id}/saldo(id=${p.id})}">
+      <div class="field full" th:unless="${modelos.isEmpty()}"><label>Modelo</label><select name="modeloId"><option th:each="m:${modelos}" th:value="${m.id}" th:text="${m.nome+' — saldo atual: '+@fmt.qty(m.estoqueAtual)+' '+p.unidade}"></option></select><span class="sub" th:if="${!modelos.isEmpty()}">Como há modelos cadastrados, selecione qual deles foi contado.</span></div>
+      <p class="sub field full">Informe quanto existe de fato. O sistema lança só a diferença como ajuste.</p><div class="field"><label>Quantidade contada</label><input name="saldoDesejado" type="number" step="0.01" min="0" required></div>
+      <div class="field"><label>Data</label><input name="data" type="date" th:value="${#temporals.format(#temporals.createNow(),'yyyy-MM-dd')}" required></div>
+      <div class="field"><label>Hora</label><input name="hora" type="time" th:value="${#temporals.format(#temporals.createNow(),'HH:mm')}" required></div>
+      <div class="field"><label>Responsável</label><select name="responsavel" required data-combobox><option value="">Selecione o funcionário</option><option th:each="f:${funcionarios}" th:value="${f}" th:text="${f}"></option></select></div>
+      <div class="field full"><label>Observação</label><input name="observacao" maxlength="500" placeholder="Ex.: contagem física do almoxarifado"></div>
+      <div class="form-actions"><button class="btn" type="submit">Salvar ajuste</button></div>
+    </form>
+    <form class="card-body form" data-etapa-painel="cadastro" th:hidden="${p.ativo}" method="post" th:action="@{/produtos/{id}(id=${p.id})}">
+      <div class="field full"><label>Tipo</label><select name="tipoItem"><option th:each="t:${tiposItem}" th:value="${t}" th:text="${t}" th:selected="${t == p.tipoItem}"></option></select></div>
+      <div class="field"><label>Código / SKU <span class="hint">(em branco mantém o atual)</span></label><input name="codigo" maxlength="60" th:value="${p.codigo}"></div>
+      <div class="field"><label>Nome</label><input name="nome" maxlength="160" required th:value="${p.nome}"></div>
+      <div class="field" data-pick-or-new><label>Fabricante</label><select aria-label="Fabricante" data-current-fabricante="true"><option value="">Sem fabricante</option><option th:each="f:${fabricantes}" th:value="${f.name}" th:text="${f.name}" th:selected="${f.name == p.fabricante}"></option><option value="__novo__">+ Novo fabricante…</option></select><input name="fabricante" maxlength="80" autocomplete="off" placeholder="Nome do novo fabricante" aria-label="Nome do novo fabricante" hidden></div>
+      <div class="field" data-pick-or-new><label for="e-cat">Categoria</label><select id="e-cat" aria-label="Categoria"><option value="">Sem categoria</option><option th:each="c:${categorias}" th:value="${c}" th:text="${c}" th:selected="${c == p.categoria}"></option><option value="__novo__">+ Nova categoria…</option></select><input name="categoria" maxlength="100" autocomplete="off" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" hidden></div>
+      <div class="field"><label>Unidade</label><select name="unidade"><option value="UN" th:selected="${p.unidade == 'UN'}">Unidade (UN)</option><option value="CX" th:selected="${p.unidade == 'CX'}">Caixa (CX)</option><option value="PCT" th:selected="${p.unidade == 'PCT'}">Pacote (PCT)</option><option value="KG" th:selected="${p.unidade == 'KG'}">Quilograma (KG)</option><option value="L" th:selected="${p.unidade == 'L'}">Litro (L)</option><option value="M" th:selected="${p.unidade == 'M'}">Metro (M)</option></select></div>
+      <div class="field"><label>Nível mínimo</label><input name="estoqueMinimo" type="number" step="0.01" min="0" required th:value="${p.estoqueMinimo}"></div>
+      <label class="field full check"><input type="checkbox" name="controlaSerie" value="true" th:checked="${p.controlaSerie}"> Controlar unidades por número de série</label>
+      <div class="form-actions"><button class="btn" type="submit">Salvar alterações</button></div>
+    </form>
   </section>
 
   <section class="card" id="modelos" style="margin-bottom:18px">
     <div class="card-head"><div><h2>Modelos e saldo</h2><p class="sub" th:if="${modelos.isEmpty()}">Sem modelos: o saldo é controlado no total do item. Cadastre modelos só se o item tiver variações (ex.: ID FACE e ID FACE PRO).</p><p class="sub" th:unless="${modelos.isEmpty()}">O saldo do item é a soma dos modelos. Para corrigir a contagem, use Ajustar no modelo.</p></div>
-      <div class="actions"><button class="btn ghost" type="button" data-open="dlg-modelo"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo modelo</button><button th:if="${modelos.isEmpty()}" class="btn" type="button" data-open="dlg-saldo">Ajustar saldo</button></div></div>
+      <div class="actions"><button class="btn ghost" type="button" data-open="dlg-modelo"><svg th:replace="~{fragments :: icon('plus')}"></svg>Novo modelo</button><button th:if="${modelos.isEmpty()}" class="btn" type="button" data-ir-etapa="saldo">Corrigir saldo</button></div></div>
     <div class="table-wrap" th:unless="${modelos.isEmpty()}"><table class="responsive"><thead><tr><th>Foto</th><th>Modelo</th><th class="num">Saldo</th><th class="num">Com nº de série</th><th>Ações</th></tr></thead><tbody>
       <tr th:each="m:${modelos}">
         <td><img th:if="${m.fotoPadrao != null}" class="thumb" th:src="@{/fotos-modelo/{id}(id=${m.id})}" alt="Foto do modelo"><span th:unless="${m.fotoPadrao != null}" class="sub">—</span></td>
         <td><span class="strong" th:text="${m.nome}">Modelo</span><span class="sub" th:if="${m.descricao}" th:text="${' · ' + m.descricao}"></span></td>
         <td class="num strong" th:text="${@fmt.qty(m.estoqueAtual)+' '+p.unidade}">0</td>
         <td class="num" th:text="${#lists.size(unidades.?[modeloId == __${m.id}__])}">0</td>
-        <td><div class="actions"><button class="btn btn-small" type="button" data-open="dlg-saldo" th:attr="data-modelo=${m.id}">Ajustar</button>
+        <td><div class="actions"><button class="btn btn-small" type="button" data-ir-etapa="saldo" th:attr="data-modelo=${m.id}">Corrigir</button>
           <form method="post" enctype="multipart/form-data" th:action="@{/modelos/{id}/foto(id=${m.id})}" class="foto-modelo"><label class="btn ghost btn-small">Foto<input type="file" name="arquivo" accept="image/jpeg,image/png,image/webp" hidden onchange="this.form.requestSubmit()"></label></form></div></td>
       </tr></tbody></table></div>
   </section>
@@ -79,32 +100,8 @@
       <li th:if="${movimentos.isEmpty()}" class="empty" style="display:block">Nenhuma movimentação deste item.</li>
     </ul>
   </section>
-  <dialog id="dlg-editar-item" aria-labelledby="dlg-editar-item-t">
-    <div class="card-head"><h2 id="dlg-editar-item-t">Editar cadastro do item</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
-    <form class="card-body form" method="post" th:action="@{/produtos/{id}(id=${p.id})}">
-      <div class="field full"><label>Tipo</label><select name="tipoItem"><option th:each="t:${tiposItem}" th:value="${t}" th:text="${t}" th:selected="${t == p.tipoItem}"></option></select></div>
-      <div class="field"><label>Código / SKU <span class="hint">(em branco mantém o atual)</span></label><input name="codigo" maxlength="60" th:value="${p.codigo}"></div>
-      <div class="field"><label>Nome</label><input name="nome" maxlength="160" required th:value="${p.nome}"></div>
-      <div class="field" data-pick-or-new><label>Fabricante</label><select aria-label="Fabricante" data-current-fabricante="true"><option value="">Sem fabricante</option><option th:each="f:${fabricantes}" th:value="${f.name}" th:text="${f.name}" th:selected="${f.name == p.fabricante}"></option><option value="__novo__">+ Novo fabricante…</option></select><input name="fabricante" maxlength="80" autocomplete="off" placeholder="Nome do novo fabricante" aria-label="Nome do novo fabricante" hidden></div>
-      <div class="field" data-pick-or-new><label for="e-cat">Categoria</label><select id="e-cat" aria-label="Categoria"><option value="">Sem categoria</option><option th:each="c:${categorias}" th:value="${c}" th:text="${c}" th:selected="${c == p.categoria}"></option><option value="__novo__">+ Nova categoria…</option></select><input name="categoria" maxlength="100" autocomplete="off" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" hidden></div>
-      <div class="field"><label>Unidade</label><select name="unidade"><option value="UN" th:selected="${p.unidade == 'UN'}">Unidade (UN)</option><option value="CX" th:selected="${p.unidade == 'CX'}">Caixa (CX)</option><option value="PCT" th:selected="${p.unidade == 'PCT'}">Pacote (PCT)</option><option value="KG" th:selected="${p.unidade == 'KG'}">Quilograma (KG)</option><option value="L" th:selected="${p.unidade == 'L'}">Litro (L)</option><option value="M" th:selected="${p.unidade == 'M'}">Metro (M)</option></select></div>
-      <div class="field"><label>Nível mínimo</label><input name="estoqueMinimo" type="number" step="0.01" min="0" required th:value="${p.estoqueMinimo}"></div>
-      <label class="field full check"><input type="checkbox" name="controlaSerie" value="true" th:checked="${p.controlaSerie}"> Controlar unidades por número de série</label>
-      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar alterações</button></div>
-    </form>
-  </dialog>
-  <dialog id="dlg-saldo" aria-labelledby="dlg-saldo-t">
-    <div class="card-head"><div><h2 id="dlg-saldo-t">Ajustar saldo</h2><p>Informe o saldo físico encontrado. O sistema registra somente a diferença como movimento de ajuste.</p></div><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
-    <form class="card-body form" method="post" th:action="@{/estoque/{id}/saldo(id=${p.id})}">
-      <div class="field full" th:unless="${modelos.isEmpty()}"><label>Modelo</label><select name="modeloId"><option th:each="m:${modelos}" th:value="${m.id}" th:text="${m.nome+' — saldo atual: '+@fmt.qty(m.estoqueAtual)+' '+p.unidade}"></option></select><span class="sub" th:if="${!modelos.isEmpty()}">Como há modelos cadastrados, selecione qual deles foi contado.</span></div>
-      <div class="field"><label>Saldo físico desejado</label><input name="saldoDesejado" type="number" step="0.01" min="0" required></div>
-      <div class="field"><label>Data</label><input name="data" type="date" th:value="${#temporals.format(#temporals.createNow(),'yyyy-MM-dd')}" required></div>
-      <div class="field"><label>Hora</label><input name="hora" type="time" th:value="${#temporals.format(#temporals.createNow(),'HH:mm')}" required></div>
-      <div class="field"><label>Responsável</label><select name="responsavel" required data-combobox><option value="">Selecione o funcionário</option><option th:each="f:${funcionarios}" th:value="${f}" th:text="${f}"></option></select></div>
-      <div class="field full"><label>Observação</label><input name="observacao" maxlength="500" placeholder="Ex.: contagem física do almoxarifado"></div>
-      <div class="form-actions"><button class="btn ghost" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar ajuste</button></div>
-    </form>
-  </dialog>
+
+
   <dialog id="dlg-modelo" aria-labelledby="dlg-modelo-t">
     <div class="card-head"><h2 id="dlg-modelo-t">Novo modelo</h2><button class="icon-btn" type="button" data-close aria-label="Fechar"><svg th:replace="~{fragments :: icon('x')}"></svg></button></div>
     <form class="card-body form" method="post" th:action="@{/produtos/{id}/modelos(id=${p.id})}">
@@ -119,7 +116,9 @@
 </main></div>
 <script>
 (()=>{const box=document.getElementById('entrada');if(!box)return;
-  box.querySelectorAll('[data-etapa]').forEach(b=>b.addEventListener('click',()=>{box.querySelectorAll('[data-etapa]').forEach(x=>x.setAttribute('aria-pressed',x===b));box.querySelectorAll('[data-etapa-painel]').forEach(f=>f.hidden=f.dataset.etapaPainel!==b.dataset.etapa)}));
+  const abrir=e=>{box.querySelectorAll('[data-etapa]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.etapa===e));box.querySelectorAll('[data-etapa-painel]').forEach(f=>f.hidden=f.dataset.etapaPainel!==e)};
+  box.querySelectorAll('[data-etapa]').forEach(b=>b.addEventListener('click',()=>abrir(b.dataset.etapa)));
+  document.querySelectorAll('[data-ir-etapa]').forEach(b=>b.addEventListener('click',()=>{abrir(b.dataset.irEtapa);const m=box.querySelector('[data-etapa-painel=saldo] [name=modeloId]');if(m&&b.dataset.modelo)m.value=b.dataset.modelo;box.scrollIntoView({behavior:'smooth',block:'start'})}));
   box.querySelectorAll('[data-conta-series]').forEach(t=>{const q=t.form.quantidade;t.addEventListener('input',()=>{q.value=t.value.split(/[\r\n,;]+/).map(s=>s.trim()).filter(Boolean).length||''})});})();
 </script>
 </body>

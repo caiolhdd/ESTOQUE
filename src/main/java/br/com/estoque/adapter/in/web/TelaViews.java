@@ -78,6 +78,12 @@ public class TelaViews {
   }
   /** Grava o nome do motivo escolhido nas movimentações recém-lançadas. */
   void nomearMotivo(java.util.Collection<StockMovement> feitos,String nome){var ids=feitos.stream().map(StockMovement::id).filter(Objects::nonNull).toList();if(!ids.isEmpty())movimentosJpa.nomearMotivo(ids,nome);}
+  /** Nomes que aparecem na coluna Motivo: os cadastrados e os do sistema (técnico, atendimento, NF-e). */
+  List<String> nomesMotivoFiltro(){
+    var fmt=new Formats();
+    return java.util.stream.Stream.concat(motivosRepo.findAll().stream().map(m->m.getNome()),Arrays.stream(MovementReason.values()).filter(r->r!=MovementReason.LEGADO).map(fmt::reason))
+      .collect(Collectors.toMap(String::toLowerCase,n->n,(a,b)->a)).values().stream().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+  }
   Map<Long,String> nomesMotivos(){return movimentosJpa.nomesDeMotivo().stream().collect(Collectors.toMap(r->(Long)r[0],r->(String)r[1],(a,b)->a));}
   /** Números de série em estoque por item, separados por espaço (para a tela sugerir). */
   Map<Long,String> seriesEmEstoque(){return unidades.findAll().stream().filter(u->"EM_ESTOQUE".equals(u.getSituacao())).collect(Collectors.groupingBy(u->u.getProdutoId(),Collectors.mapping(u->u.getNumeroSerie(),Collectors.joining(" "))));}

@@ -1,0 +1,19 @@
+<!doctype html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Fornecedores')}"></head><body><th:block th:replace="~{fragments :: shell}"></th:block><div class="main"><main class="page">
+<div class="page-head"><div><h1>Fornecedores</h1><p>Entram sozinhos ao importar a NF-e (pelo CNPJ do emitente). Aqui você vê, completa os contatos e cadastra um fornecedor antes da primeira nota.</p></div></div><th:block th:replace="~{fragments :: flash}"></th:block>
+<section class="card" style="margin-bottom:18px"><details><summary class="card-head"><h2>Novo fornecedor</h2></summary><form class="card-body form" method="post" th:action="@{/fornecedores}" autocomplete="off">
+  <div class="field"><label for="fo-cnpj">CNPJ</label><input id="fo-cnpj" name="cnpj" maxlength="18" required placeholder="00.000.000/0000-00"></div>
+  <div class="field"><label for="fo-nome">Nome</label><input id="fo-nome" name="nome" maxlength="160" required></div>
+  <div class="field"><label for="fo-tel">Telefone <span class="hint">(opcional)</span></label><input id="fo-tel" name="telefone" type="tel" maxlength="40"></div>
+  <div class="field"><label for="fo-email">E-mail <span class="hint">(opcional)</span></label><input id="fo-email" name="email" type="email" maxlength="120"></div>
+  <div class="form-actions"><button class="btn" type="submit">Cadastrar fornecedor</button></div></form></details></section>
+<section class="card"><div class="card-head"><h2>Fornecedores cadastrados</h2><label class="search"><svg th:replace="~{fragments :: icon('search')}"></svg><input type="search" placeholder="Buscar por nome ou CNPJ" aria-label="Buscar fornecedor" data-filter="#fornecedores"></label></div>
+<div class="table-wrap"><table class="responsive data-table"><thead><tr><th>Fornecedor</th><th>Contato</th><th class="num">Notas recebidas</th><th>Última nota</th><th>Ações</th></tr></thead><tbody id="fornecedores">
+  <tr th:each="f:${fornecedores}" th:with="notas=${notasPorFornecedor.getOrDefault(f.id, {})}" th:attr="data-search=${#strings.toLowerCase(f.name + ' ' + f.cnpj.value + ' ' + f.cnpj.formatted())}">
+    <td class="lead"><span class="strong" th:text="${f.name}"></span><span class="sub" th:text="${f.cnpj.formatted()}"></span></td>
+    <td data-label="Contato"><span th:text="${f.phone ?: '—'}"></span><span class="sub" th:text="${f.email}"></span></td>
+    <td data-label="Notas recebidas" class="num" th:text="${notas.size()}">0</td>
+    <td data-label="Última nota"><a th:unless="${notas.isEmpty()}" th:href="@{/recebimentos/{id}(id=${notas[0].id})}" th:text="${notas[0].documentLabel() + ' · ' + (notas[0].issuedAt != null ? #temporals.format(notas[0].issuedAt,'dd/MM/yyyy') : '')}"></a><span th:if="${notas.isEmpty()}" class="sub">Nenhuma</span></td>
+    <td><details><summary class="btn ghost sm">Editar</summary><form class="inline-form" method="post" th:action="@{/fornecedores/{id}(id=${f.id})}"><input name="nome" th:value="${f.name}" maxlength="160" required aria-label="Nome"><input name="telefone" th:value="${f.phone}" maxlength="40" placeholder="Telefone" aria-label="Telefone"><input name="email" type="email" th:value="${f.email}" maxlength="120" placeholder="E-mail" aria-label="E-mail"><button class="btn ghost sm" type="submit">Salvar</button></form></details></td></tr>
+  <tr th:if="${fornecedores.isEmpty()}"><td colspan="5" class="empty">Nenhum fornecedor. Eles aparecem ao importar a primeira NF-e.</td></tr>
+</tbody></table></div></section>
+</main></div></body></html>

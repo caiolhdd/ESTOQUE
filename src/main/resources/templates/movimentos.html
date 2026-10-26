@@ -27,7 +27,7 @@
       </select>
       <select data-scope="#movs" data-filter-field="motivo" aria-label="Motivo">
         <option value="">Todos os motivos</option>
-        <option th:each="m:${todosMotivos}" th:unless="${m.name() == 'LEGADO' or m.name() == 'TRANSFERENCIA'}" th:value="${m}" th:text="${@fmt.reason(m)}"></option>
+        <option th:each="n:${nomesMotivo}" th:value="${n}" th:text="${n}"></option>
       </select>
       <select data-scope="#movs" data-filter-field="condicao" aria-label="Condição">
         <option value="">Qualquer condição</option>
@@ -41,7 +41,7 @@
   <section class="card"><div class="table-wrap"><table class="responsive data-table" id="tabela-movimentos">
     <thead><tr><th data-sort="text">Item</th><th data-sort="text">Modelo</th><th data-sort="date">Data</th><th data-sort="text">Hora</th><th data-sort="text">Operação</th><th data-sort="text">Motivo</th><th class="num" data-sort="num">Quantidade</th><th>Condição</th><th data-sort="text">Origem / destino</th><th data-sort="text">Técnico</th><th data-sort="text">Responsável</th><th data-sort="text">Documento</th><th>Observação</th><th>Ações</th></tr></thead>
     <tbody id="movs">
-      <tr th:each="x:${movimentos}" th:with="canal=${x.atendimentoId != null} ? 'atendimento' : (${x.motivo.name() == 'RETIRADA_FUNCIONARIO' or x.motivo.name() == 'DEVOLUCAO_FUNCIONARIO'} ? 'entrega' : (${x.tipo.name() == 'SAIDA'} ? 'avulsa' : ''))" th:attr="data-canal=${canal},data-state=${x.tipo},data-motivo=${x.motivo},data-condicao=${x.condicao},data-local=${x.origemDestino != null ? #strings.toLowerCase(#strings.trim(x.origemDestino)) : ''},data-search=${#strings.toLowerCase(x.produto.codigo+' '+x.produto.nome+' '+(x.produto.fabricante?:'')+' '+(x.modelo?:'')+' '+(x.origemDestino?:'')+' '+x.responsavel+' '+(x.funcionario?:'')+' '+(x.documento?:'')+' '+(x.observacao?:''))}">
+      <tr th:each="x:${movimentos}" th:with="canal=${x.atendimentoId != null} ? 'atendimento' : (${x.motivo.name() == 'RETIRADA_FUNCIONARIO' or x.motivo.name() == 'DEVOLUCAO_FUNCIONARIO'} ? 'entrega' : (${x.tipo.name() == 'SAIDA'} ? 'avulsa' : ''))" th:attr="data-canal=${canal},data-state=${x.tipo},data-motivo=${x.motivoNome ?: @fmt.reason(x.motivo)},data-condicao=${x.condicao},data-local=${x.origemDestino != null ? #strings.toLowerCase(#strings.trim(x.origemDestino)) : ''},data-search=${#strings.toLowerCase(x.produto.codigo+' '+x.produto.nome+' '+(x.produto.fabricante?:'')+' '+(x.modelo?:'')+' '+(x.origemDestino?:'')+' '+x.responsavel+' '+(x.funcionario?:'')+' '+(x.documento?:'')+' '+(x.observacao?:''))}">
         <td class="lead"><span class="strong" th:text="${x.produto.nome}">Item</span><span class="sub" th:text="${x.produto.codigo + (x.produto.fabricante != null ? ' · ' + x.produto.fabricante : '')}">SKU</span></td>
         <td data-label="Modelo" th:text="${x.modelo?:'Saldo geral'}">Saldo geral</td>
         <td data-label="Data" th:attr="data-value=${#temporals.format(x.realizadoEm,'yyyy-MM-dd')}" th:text="${#temporals.format(x.realizadoEm,'dd/MM/yyyy')}">—</td>

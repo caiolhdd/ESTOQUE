@@ -38,7 +38,7 @@ public class MovimentoController {
     model.addAttribute("offsetAtual",Math.max(0,offset));model.addAttribute("proximoOffset",Math.max(0,offset)+paginaMovimentos.size());model.addAttribute("temMaisMovimentos",paginaMovimentos.size()==20);
     model.addAttribute("produtos",ativosPorNome(products));
     model.addAttribute("motivos",telas.motivosAtivos());
-    model.addAttribute("todosMotivos",MovementReason.values());
+    model.addAttribute("nomesMotivo",telas.nomesMotivoFiltro());
     model.addAttribute("funcionarios",telas.nomesFuncionariosAtivos());
     model.addAttribute("clientes",registry.clients().stream().map(Client::name).sorted().toList());
     model.addAttribute("fornecedores",receiving.suppliers().stream().map(s->s.name()).sorted().toList());

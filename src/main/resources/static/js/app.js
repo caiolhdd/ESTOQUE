@@ -336,8 +336,7 @@ document.querySelectorAll('[data-pick-or-new]').forEach(box=>{
   // A preservação de estado da aplicação mantém os campos ao atualizar a página.
 })();
 
-// "Ajustar" na linha do modelo já abre o ajuste com aquele modelo selecionado.
-document.querySelectorAll('[data-modelo]').forEach(b=>b.addEventListener('click',()=>{const s=document.querySelector('#dlg-saldo [name=modeloId]');if(s)s.value=b.dataset.modelo}));
+
 
 // Retirada no atendimento: item com número de série pede os números e a quantidade acompanha.
 (()=>{const bloco=document.querySelector('[data-series-retirada]');if(!bloco)return;const form=bloco.closest('form'),item=form.querySelector('[name=productId]'),qtd=form.querySelector('[name=quantidade]'),txt=bloco.querySelector('textarea'),disp=bloco.querySelector('[data-series-disp]');
