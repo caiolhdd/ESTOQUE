@@ -41,7 +41,7 @@ class MovimentarLoteServiceTest {
       public boolean existsByProdutoIdAndNomeIgnoreCase(Long p,String n,Long i){return false;}},
     unidadesMem,
     new EmployeeRepositoryPort(){
-      public List<Employee> findAll(){return List.of();} public Employee save(Employee e){return e;}
+      public List<Employee> findAll(){return List.of(new Employee(1L,"CAIO",null,true,false));} public Employee save(Employee e){return e;}
       public Optional<Employee> findById(Long id){return Optional.empty();}},
     new TransactionBoundary(){public <T> T required(java.util.function.Supplier<T> work){return work.get();}});
 

@@ -7,7 +7,7 @@ public final class RegisterStockMovementService implements RegisterStockMovement
   @Override public StockMovement execute(Command command){return transactions.required(()->{
     if(command==null)throw new IllegalArgumentException("Dados do movimento são obrigatórios.");
     if(command.reason()==MovementReason.LEGADO)throw new IllegalArgumentException("Selecione um motivo válido para o movimento.");
-    if(StockMovement.involvesEmployee(command.reason()))throw new IllegalArgumentException("Retirada e devolução de técnico são registradas no atendimento.");
+    if(StockMovement.involvesEmployee(command.reason()))throw new IllegalArgumentException("Saída ou devolução de técnico: use Entregas a técnicos ou Atendimentos.");
     String responsible=employee(command.responsible());
     return ledger.post(new StockLedger.Entry(command.productId(),command.type(),command.reason(),command.quantity(),null,responsible,command.employee(),command.originDestination(),command.document(),command.note(),command.condition()));
   });}
@@ -15,6 +15,6 @@ public final class RegisterStockMovementService implements RegisterStockMovement
   private String employee(String name){
     if(name==null||name.isBlank())throw new IllegalArgumentException("Informe o responsável.");
     return employees.findAll().stream().filter(e->e.name().equalsIgnoreCase(name.trim())).findFirst()
-      .orElseGet(()->employees.save(Employee.create(name,null))).name();
+      .orElseThrow(()->new IllegalArgumentException("Funcionário não cadastrado: "+name.trim()+". Cadastre em Funcionários antes.")).name();
   }
 }

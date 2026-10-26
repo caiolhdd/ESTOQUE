@@ -31,5 +31,5 @@ public final class AjustarSaldoService implements AjustarSaldoUseCase {
     String referencia=c.modeloId()==null?"Ajuste de saldo":modelos.findById(c.modeloId()).map(ModeloProduto::nome).map(nome->"Ajuste de saldo do modelo "+nome).orElse("Ajuste de saldo do modelo #"+c.modeloId());
     return livro.post(new StockLedger.Entry(produto.id(),c.modeloId(),tipo,MovementReason.AJUSTE_MANUAL,diferenca.abs(),null,responsavel,null,"Estoque",referencia,c.observacao(),null,quando));
   });}
-  private String funcionario(String nome){if(nome==null||nome.isBlank())throw new IllegalArgumentException("Informe o responsável.");return funcionarios.findAll().stream().filter(e->e.name().equalsIgnoreCase(nome.trim())).findFirst().orElseGet(()->funcionarios.save(Employee.create(nome,null))).name();}
+  private String funcionario(String nome){if(nome==null||nome.isBlank())throw new IllegalArgumentException("Informe o responsável.");return funcionarios.findAll().stream().filter(e->e.name().equalsIgnoreCase(nome.trim())).findFirst().orElseThrow(()->new IllegalArgumentException("Funcionário não cadastrado: "+nome.trim()+". Cadastre em Funcionários antes.")).name();}
 }

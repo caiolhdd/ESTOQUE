@@ -66,7 +66,10 @@ public class EstoqueController {
     model.addAttribute("disponiveis",seriesEmEstoque());
     return pagina.equals("retirada")?"atendimento-retirada":"atendimento-devolucao";
   }
-  @GetMapping("/posses") public String possessions(Model model){Map<Long,ProductView> produtos=productsById(dashboard.execute().products());model.addAttribute("pagina","posses");model.addAttribute("posses",posses.listar());model.addAttribute("produtos",produtos.values().stream().filter(ProductView::ativo).sorted(Comparator.comparing(ProductView::nome)).toList());model.addAttribute("funcionarios",registry.employees().stream().filter(Employee::active).sorted(Comparator.comparing(Employee::name)).toList());model.addAttribute("atendimentos",callViews(produtos).stream().filter(CallView::aberto).toList());return "posses";}
+  /** Entregas de material a técnicos: o histórico vem das movimentações com documento "Posse #id". */
+  @GetMapping("/posses") public String possessions(Model model){var data=dashboard.execute();Map<Long,ProductView> produtos=productsById(data.products());Map<Long,String> modelos=nomesModelos();model.addAttribute("pagina","posses");model.addAttribute("posses",posses.listar().stream().sorted(Comparator.comparing(br.com.estoque.domain.fieldservice.PosseTecnico::id).reversed()).toList());
+    model.addAttribute("itensPorId",produtos);model.addAttribute("tecnicos",registry.employees().stream().collect(Collectors.toMap(Employee::id,Employee::name)));
+    model.addAttribute("historico",data.movements().stream().filter(m->StockMovement.involvesEmployee(m.reason())&&m.document()!=null&&m.document().startsWith("Posse #")).sorted(Comparator.comparing(StockMovement::occurredAt)).map(m->movementView(m,produtos.get(m.productId()),modelos)).collect(Collectors.groupingBy(MovementView::documento)));model.addAttribute("produtos",produtos.values().stream().filter(ProductView::ativo).sorted(Comparator.comparing(ProductView::nome)).toList());model.addAttribute("funcionarios",registry.employees().stream().filter(Employee::active).sorted(Comparator.comparing(Employee::name)).toList());model.addAttribute("tecnicosAtivos",registry.employees().stream().filter(e->e.active()&&e.tecnico()).sorted(Comparator.comparing(Employee::name)).toList());model.addAttribute("atendimentos",callViews(produtos).stream().filter(CallView::aberto).toList());return "posses";}
   @PostMapping("/posses") public String createPossession(@ModelAttribute PosseForm form,RedirectAttributes flash){List<PosseTecnicoUseCase.Item> itens=new ArrayList<>();if(form.productIds()!=null)for(int i=0;i<form.productIds().size();i++)itens.add(new PosseTecnicoUseCase.Item(form.productIds().get(i),form.quantidades()!=null&&i<form.quantidades().size()?form.quantidades().get(i):null));return run(flash,"/posses","Posse criada e saída registrada.",()->posses.criar(form.tecnicoId(),form.dataSaida(),form.horaSaida(),form.observacao(),itens,form.responsavel()));}
   @PostMapping("/posses/{id}/devolver") public String returnPossession(@PathVariable Long id,@RequestParam Long productId,@RequestParam BigDecimal quantidade,@RequestParam String responsavel,RedirectAttributes flash){return run(flash,"/posses","Devolução da posse registrada.",()->posses.devolver(id,productId,quantidade,responsavel));}
   @PostMapping("/posses/{id}/relacionar") public String linkPossession(@PathVariable Long id,@RequestParam Long productId,@RequestParam Long atendimentoId,@RequestParam BigDecimal quantidade,RedirectAttributes flash){return run(flash,"/posses","Item relacionado ao atendimento.",()->posses.relacionar(id,productId,atendimentoId,quantidade));}
@@ -100,7 +103,7 @@ public class EstoqueController {
     model.addAttribute("pagina","movimentos");model.addAttribute("movimentos",paginaMovimentos.stream().map(m->movementView(m,products.get(m.productId()),modelos)).toList());
     model.addAttribute("offsetAtual",Math.max(0,offset));model.addAttribute("proximoOffset",Math.max(0,offset)+paginaMovimentos.size());model.addAttribute("temMaisMovimentos",paginaMovimentos.size()==20);
     model.addAttribute("produtos",products.values().stream().filter(ProductView::ativo).sorted(Comparator.comparing(ProductView::nome)).toList());
-    model.addAttribute("motivos",Arrays.stream(MovementReason.values()).filter(r->r!=MovementReason.LEGADO&&r!=MovementReason.TRANSFERENCIA&&r!=MovementReason.REPOSICAO_FORNECEDOR&&r!=MovementReason.DEVOLUCAO_FUNCIONARIO).toList());
+    model.addAttribute("motivos",Arrays.stream(MovementReason.values()).filter(r->r!=MovementReason.LEGADO&&r!=MovementReason.TRANSFERENCIA&&r!=MovementReason.REPOSICAO_FORNECEDOR&&!StockMovement.involvesEmployee(r)).toList());
     model.addAttribute("todosMotivos",MovementReason.values());
     model.addAttribute("funcionarios",registry.employees().stream().filter(Employee::active).map(Employee::name).sorted().toList());
     model.addAttribute("clientes",registry.clients().stream().map(Client::name).sorted().toList());
@@ -131,7 +134,7 @@ public class EstoqueController {
   @PostMapping("/modelos/{id}") public String updateModel(@PathVariable Long id,@RequestParam Long produtoId,@RequestParam String nome,@RequestParam(required=false) String descricao,RedirectAttributes flash){return run(flash,"/estoque/"+produtoId,"Modelo atualizado.",()->gerenciarModelo.atualizar(id,nome,descricao));}
   @PostMapping("/estoque/{id}/saldo") public String adjustBalance(@PathVariable Long id,@ModelAttribute SaldoForm form,jakarta.servlet.http.HttpSession sessao,RedirectAttributes flash){return run(flash,"/estoque/"+id,"Saldo ajustado e movimento registrado.",()->{var produto=dashboard.execute().products().stream().filter(p->p.id().equals(id)).findFirst().orElseThrow();var modelos=gerenciarModelo.listar(id);var anterior=form.modeloId()==null?produto.stockOnHand():modelos.stream().filter(m->m.id().equals(form.modeloId())).findFirst().orElseThrow().estoqueAtual();Long usuario=(Long)sessao.getAttribute("usuarioId");auditoria.registrar(usuario,form.modeloId()==null?"produto":"modelo_produto",form.modeloId()==null?id:form.modeloId(),"estoque_atual",anterior.toString(),String.valueOf(form.saldoDesejado()));return ajustarSaldo.ajustar(new AjustarSaldoUseCase.Command(id,form.modeloId(),form.saldoDesejado(),form.data(),form.hora(),form.responsavel(),form.observacao()));});}
   @GetMapping("/movimentos/lote") public String lotePage(@RequestParam(defaultValue="SAIDA") MovementType tipo,Model model){
-    model.addAttribute("pagina","movimentos");model.addAttribute("tipo",tipo);model.addAttribute("fabricantes",catalog.manufacturers());
+    model.addAttribute("pagina",tipo==MovementType.SAIDA?"lote":"movimentos");model.addAttribute("tipo",tipo);model.addAttribute("fabricantes",catalog.manufacturers());
     model.addAttribute("produtos",dashboard.execute().products().stream().filter(Product::active).map(EstoqueController::view).sorted(java.util.Comparator.comparing(ProductView::nome)).toList());
     model.addAttribute("motivos",java.util.Arrays.stream(MovementReason.values()).filter(m->m!=MovementReason.LEGADO&&!StockMovement.involvesEmployee(m)).toList());
     model.addAttribute("funcionarios",registry.employees().stream().filter(Employee::active).map(Employee::name).sorted().toList());
@@ -153,7 +156,8 @@ public class EstoqueController {
   @PostMapping("/movimentos") public String registerMovement(@ModelAttribute MovementForm form,RedirectAttributes flash){
     return run(flash,"/movimentos","Movimento registrado e saldo atualizado.",()->registerMovement.execute(new RegisterStockMovementUseCase.Command(form.productId(),form.type(),form.reason(),form.quantity(),form.responsible(),null,form.originDestination(),form.document(),form.note(),form.type()==MovementType.ENTRADA?form.condicao():null)));
   }
-  @PostMapping("/funcionarios") public String createEmployee(@RequestParam String nome,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"/funcionarios","Funcionário cadastrado.",()->registry.createEmployee(nome,telefone));}
+  @PostMapping("/funcionarios") public String createEmployee(@RequestParam String nome,@RequestParam(required=false) String telefone,@RequestParam(defaultValue="false") boolean tecnico,RedirectAttributes flash){return run(flash,"/funcionarios","Funcionário cadastrado.",()->registry.createEmployee(nome,telefone,tecnico));}
+  @PostMapping("/funcionarios/{id}/tecnico") public String toggleTechnician(@PathVariable Long id,RedirectAttributes flash){return run(flash,"/funcionarios","Função atualizada.",()->registry.alternarTecnico(id));}
   @PostMapping("/clientes") public String createClient(@RequestParam String nome,@RequestParam(required=false) String documento,@RequestParam(required=false) String endereco,@RequestParam(required=false) String telefone,RedirectAttributes flash){return run(flash,"/clientes","Cliente cadastrado.",()->registry.createClient(nome,documento,endereco,telefone));}
   @PostMapping("/tipos-atendimento") public String createServiceType(@RequestParam String nome,jakarta.servlet.http.HttpSession sessao,RedirectAttributes flash){return run(flash,"/atendimentos","Tipo de atendimento cadastrado.",()->{var salvo=serviceTypes.save(new br.com.estoque.adapter.out.persistence.ServiceTypeJpaEntity(nome));auditoria.registrar((Long)sessao.getAttribute("usuarioId"),"tipo_atendimento",salvo.getId(),"nome",null,nome);return salvo;});}
   @GetMapping("/tipos-atendimento") public String serviceTypes(Model model){model.addAttribute("pagina","tipos-atendimento");model.addAttribute("tipos",serviceTypes.findByAtivoTrueOrderByNomeAsc());return "tipos-atendimento";}
@@ -171,7 +175,17 @@ public class EstoqueController {
       flash.addFlashAttribute("sucesso",items.isEmpty()?"Atendimento aberto.":"Saída registrada: "+items.size()+(items.size()==1?" item":" itens")+" com o técnico.");return "redirect:/atendimentos/"+call.id();}
     catch(IllegalArgumentException|InsufficientStockException|ProductNotFoundException e){flash.addFlashAttribute("erro",e.getMessage());return "redirect:/atendimentos";}
   }
-  @PostMapping("/atendimentos/{id}/retirar") public String withdraw(@PathVariable Long id,@ModelAttribute ItemForm f,RedirectAttributes flash){return run(flash,"/atendimentos/"+id,"Retirada registrada.",()->fieldService.withdraw(id,f.productId(),f.quantidade(),f.responsavel(),f.tecnicoId(),f.ocorridoEm(),f.listaSeries()));}
+  /** Foto opcional do estado do item na saída; se só a foto falhar, a retirada continua registrada. */
+  @PostMapping("/atendimentos/{id}/retirar") public String withdraw(@PathVariable Long id,@ModelAttribute ItemForm f,@RequestParam(required=false) MultipartFile foto,RedirectAttributes flash){
+    String target=run(flash,"/atendimentos/"+id,"Retirada registrada.",()->fieldService.withdraw(id,f.productId(),f.quantidade(),f.responsavel(),f.tecnicoId(),f.ocorridoEm(),f.listaSeries()));
+    byte[] content=bytes(foto);
+    if(content!=null&&!flash.getFlashAttributes().containsKey("erro")){
+      String item=dashboard.execute().products().stream().filter(p->p.id().equals(f.productId())).map(Product::name).findFirst().orElse("item");
+      try{photos.upload(new Photo.Owner(Photo.OwnerType.RETIRADA,new br.com.estoque.domain.fieldservice.ReferenciaFotoItemAtendimento(id,f.productId()).idDonoArmazenamento()),content,"Saída: "+item,f.responsavel());flash.addFlashAttribute("sucesso","Retirada registrada com foto.");}
+      catch(IllegalArgumentException e){flash.addFlashAttribute("erro","Retirada registrada, mas a foto não foi salva: "+e.getMessage());}
+    }
+    return target;
+  }
   /** Foto opcional do estado do item na volta; se só a foto falhar, a devolução continua registrada. */
   @PostMapping("/atendimentos/{id}/devolver") public String giveBack(@PathVariable Long id,@ModelAttribute ItemForm f,@RequestParam(required=false) MultipartFile foto,RedirectAttributes flash){
     String target=run(flash,"/atendimentos/"+id,"Devolução registrada.",()->fieldService.giveBack(id,f.productId(),f.quantidade(),f.responsavel(),f.tecnicoId(),Boolean.TRUE.equals(f.defeito())?ItemCondition.DEFEITO:null,f.ocorridoEm(),f.listaSeries()));
@@ -204,7 +218,7 @@ public class EstoqueController {
   private static List<HoldingView> holdings(List<CallView> calls){return calls.stream().flatMap(c->c.itens().stream().filter(i->i.pendente().signum()>0).map(i->new HoldingView(c,i))).toList();}
   private static EmployeeView employeeView(Employee e,List<CallView> calls){
     List<CallView> open=calls.stream().filter(c->c.aberto()&&c.temTecnico(e.id())).toList(); // calls already newest first
-    return new EmployeeView(e.id(),e.name(),e.phone(),e.active(),open.isEmpty()?null:open.get(0),holdings(calls.stream().filter(c->c.temTecnico(e.id())).toList()));
+    return new EmployeeView(e.id(),e.name(),e.phone(),e.active(),e.tecnico(),open.isEmpty()?null:open.get(0),holdings(calls.stream().filter(c->c.temTecnico(e.id())).toList()));
   }
   private static ProductView view(Product p){return new ProductView(p.id(),p.sku(),p.name(),p.category(),p.unit(),p.stockOnHand(),p.minimumStock(),p.active(),p.kind(),p.serialized(),p.averageCost(),p.manufacturer()==null?null:p.manufacturer().name());}
   private Map<Long,String> nomesModelos(){return gerenciarModelo.listarTodos().stream().collect(Collectors.toMap(ModeloProduto::id,ModeloProduto::nome,(a,b)->a));}
@@ -228,7 +242,7 @@ public class EstoqueController {
     public boolean repor(){return estoqueAtual.compareTo(estoqueMinimo)<=0;}
   }
   public record MovementView(Long id,MovementType tipo,MovementReason motivo,BigDecimal quantidade,String responsavel,String funcionario,String origemDestino,String documento,String observacao,LocalDateTime realizadoEm,ItemCondition condicao,ProductView produto,String modelo,Long atendimentoId){}
-  public record EmployeeView(Long id,String nome,String telefone,boolean ativo,CallView atendimentoAtual,List<HoldingView> emPosse){}
+  public record EmployeeView(Long id,String nome,String telefone,boolean ativo,boolean tecnico,CallView atendimentoAtual,List<HoldingView> emPosse){}
   public record CallItemView(ProductView produto,Employee responsavelPosse,BigDecimal retirado,BigDecimal devolvido,BigDecimal usado,BigDecimal pendente,List<Photo> fotosSaida,List<Photo> fotosDevolucao){}
   public record CallView(Long id,Employee funcionario,List<Employee> equipe,Client cliente,String tipo,java.time.LocalDate dataAtendimento,String descricao,LocalDateTime abertoEm,LocalDateTime encerradoEm,boolean aberto,List<CallItemView> itens){
     public BigDecimal pendente(){return itens.stream().map(CallItemView::pendente).reduce(BigDecimal.ZERO,BigDecimal::add);}

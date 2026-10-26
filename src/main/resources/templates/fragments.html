@@ -15,11 +15,11 @@
 <body>
 
 <th:block th:fragment="shell">
-  <th:block th:with="itens=${ {{'painel','/','Painel','grid','Operação'},{'atendimentos','/atendimentos','Atendimentos','route','Operação'},{'posses','/posses','Posses de técnicos','briefcase','Operação'},{'estoque','/estoque','Estoque','box','Operação'},{'movimentos','/movimentos','Movimentações','arrows','Operação'},{'recebimentos','/recebimentos','Recebimentos','inbox','Compras'},{'pendencias','/pendencias','Pendências','flag','Compras'},{'funcionarios','/funcionarios','Funcionários','users','Cadastros'},{'clientes','/clientes','Clientes','building','Cadastros'}} }">
+  <th:block th:with="itens=${ {{'painel','/','Painel','grid','Operação'},{'estoque','/estoque','Estoque','box','Operação'},{'movimentos','/movimentos','Movimentações','arrows','Operação'},{'posses','/posses','Entregas a técnicos','briefcase','Saídas'},{'atendimentos','/atendimentos','Atendimentos','route','Saídas'},{'lote','/movimentos/lote?tipo=SAIDA','Saídas avulsas','arrows','Saídas'},{'recebimentos','/recebimentos','Recebimentos','inbox','Compras'},{'pendencias','/pendencias','Pendências','flag','Compras'},{'funcionarios','/funcionarios','Funcionários','users','Cadastros'},{'clientes','/clientes','Clientes','building','Cadastros'},{'tipos-atendimento','/tipos-atendimento','Tipos de atendimento','route','Cadastros'}} }">
   <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
     <div class="sidebar-header"><a class="brand" th:href="@{/}"><span class="brand-mark"><svg th:replace="~{fragments :: icon('box')}"></svg></span><span class="label">Armazém</span></a></div>
     <div class="sidebar-content">
-      <div class="sidebar-group" th:each="g:${ {'Operação','Compras','Cadastros'} }">
+      <div class="sidebar-group" th:each="g:${ {'Operação','Saídas','Compras','Cadastros'} }">
         <div class="sidebar-group-label" th:text="${g}">Grupo</div>
         <nav class="nav">
           <a th:each="n:${itens}" th:if="${n[4] == g}" th:href="@{${n[1]}}" th:title="${n[2]}" th:attr="aria-current=${pagina == n[0]} ? 'page' : null"><svg th:replace="~{fragments :: icon(${n[3]})}"></svg><span class="label" th:text="${n[2]}"></span></a>

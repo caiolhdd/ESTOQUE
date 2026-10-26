@@ -8,7 +8,7 @@ public final class MovimentarLoteService implements MovimentarLoteUseCase {
   @Override public List<StockMovement> executar(Command c){return transacoes.required(()->{
     if(c==null||c.tipo()==null)throw new IllegalArgumentException("Informe se é entrada ou saída.");
     if(c.motivo()==null||c.motivo()==MovementReason.LEGADO)throw new IllegalArgumentException("Selecione o motivo.");
-    if(StockMovement.involvesEmployee(c.motivo()))throw new IllegalArgumentException("Retirada e devolução de técnico são registradas no atendimento.");
+    if(StockMovement.involvesEmployee(c.motivo()))throw new IllegalArgumentException("Saída ou devolução de técnico: use Entregas a técnicos ou Atendimentos.");
     if(c.quando()==null)throw new IllegalArgumentException("Informe data e hora.");
     List<Linha> linhas=c.linhas()==null?List.of():c.linhas().stream().filter(l->l.produtoId()!=null).toList();
     if(linhas.isEmpty())throw new IllegalArgumentException("Adicione pelo menos um item.");
@@ -49,6 +49,6 @@ public final class MovimentarLoteService implements MovimentarLoteUseCase {
   });}
   private String funcionario(String nome){
     if(nome==null||nome.isBlank())throw new IllegalArgumentException("Informe o responsável.");
-    return funcionarios.findAll().stream().filter(e->e.name().equalsIgnoreCase(nome.trim())).findFirst().orElseGet(()->funcionarios.save(Employee.create(nome,null))).name();
+    return funcionarios.findAll().stream().filter(e->e.name().equalsIgnoreCase(nome.trim())).findFirst().orElseThrow(()->new IllegalArgumentException("Funcionário não cadastrado: "+nome.trim()+". Cadastre em Funcionários antes.")).name();
   }
 }

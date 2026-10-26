@@ -13,7 +13,7 @@ public final class PosseTecnico {
     public BigDecimal emPosse(){return quantidade.subtract(devolvida).subtract(usada);}
     public Item devolver(BigDecimal valor){BigDecimal nova=devolvida.add(positive(valor));if(nova.compareTo(quantidade.subtract(usada))>0)throw new IllegalArgumentException("A devolução não pode superar o saldo da posse.");return new Item(productId,quantidade,nova,usada,atendimentos);}
     public Item usar(BigDecimal valor){BigDecimal nova=usada.add(positive(valor));if(nova.compareTo(quantidade.subtract(devolvida))>0)throw new IllegalArgumentException("O uso não pode superar o saldo da posse.");return new Item(productId,quantidade,devolvida,nova,atendimentos);}
-    public Item relacionar(Long atendimentoId,BigDecimal valor){List<Atendimento> nova=new ArrayList<>(atendimentos);nova.add(new Atendimento(atendimentoId,positive(valor)));return new Item(productId,quantidade,devolvida,usada,nova);}
+    public Item relacionar(Long atendimentoId,BigDecimal valor){if(positive(valor).compareTo(emPosse())>0)throw new IllegalArgumentException("A quantidade relacionada não pode superar o que está com o técnico.");List<Atendimento> nova=new ArrayList<>(atendimentos);nova.add(new Atendimento(atendimentoId,positive(valor)));return new Item(productId,quantidade,devolvida,usada,nova);}
   }
   public record Atendimento(Long atendimentoId,BigDecimal quantidade){}
   private final Long id, tecnicoId; private final LocalDate dataSaida; private final LocalTime horaSaida; private final String observacao; private final List<Item> itens;
