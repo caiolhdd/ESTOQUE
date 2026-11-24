@@ -20,7 +20,7 @@ public final class Product {
     this.stockOnHand=nonNegative(stockOnHand,"Saldo"); this.minimumStock=nonNegative(minimumStock,"Estoque mínimo"); this.active=active;
   }
   public static Product create(String sku,String name,String category,String unit,BigDecimal minimumStock) {
-    return new Product(null,sku.trim(),name.trim(),category,unit,BigDecimal.ZERO,minimumStock,true);
+    return new Product(null,sku,name,category,unit,BigDecimal.ZERO,minimumStock,true);
   }
   public static Product restore(Long id,String sku,String name,String category,String unit,BigDecimal stockOnHand,BigDecimal minimumStock,boolean active) {
     return new Product(id,sku,name,category,unit,stockOnHand,minimumStock,active);

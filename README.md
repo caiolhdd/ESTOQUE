@@ -1,30 +1,66 @@
-# Armazém — Gestão de estoque
+# Armazém: gestão de estoque
 
-Aplicação web em Java 17, Spring Boot, Thymeleaf e H2. A estrutura Java usa arquitetura hexagonal, orientação a objetos e inversão de dependência (DIP).
+[![CI](https://github.com/caiolhdd/ESTOQUE/actions/workflows/ci.yml/badge.svg)](https://github.com/caiolhdd/ESTOQUE/actions/workflows/ci.yml)
 
-## Camadas
+Aplicação web de controle de estoque: cadastro de produtos, entradas e saídas com motivo e responsável, saldo atualizado na mesma transação e alerta de estoque mínimo.
 
-- `domain`: regras e objetos de negócio sem dependência de Spring ou JPA.
-- `application.port.in`: contratos dos casos de uso disponíveis para os adaptadores de entrada.
-- `application.port.out`: contratos de persistência e transação exigidos pelos casos de uso.
-- `application.service`: orquestração de casos de uso, dependente de abstrações.
-- `adapter.in.web`: formulários, endpoints e modelos de apresentação.
-- `adapter.out.persistence`: Spring Data/JPA, mapeadores e implementação da transação.
-- `application.ApplicationConfiguration`: composição das implementações por injeção de dependência.
+**Java 17 · Spring Boot 3 · PostgreSQL · Flyway · Thymeleaf · JUnit 5 · Testcontainers · GitHub Actions**
 
-## Regras cobertas nesta etapa
+## Arquitetura
 
-- Cadastro com SKU único, unidade, categoria e nível mínimo.
-- Entrada e saída com motivo obrigatório, responsável, data/hora, origem/destino e documento.
-- Saída não pode exceder o saldo; o saldo e o movimento são gravados na mesma transação.
-- O domínio é independente de JPA; os adaptadores convertem entre objetos de persistência e objetos de domínio.
+Arquitetura hexagonal (portas e adaptadores): o domínio não conhece Spring nem JPA, e os casos de uso dependem só de interfaces.
 
-## Limites atuais
+```mermaid
+flowchart LR
+  web["adapter.in.web<br/>controller e telas"] --> in["port.in<br/>casos de uso"]
+  in --> service["application.service"]
+  service --> domain["domain<br/>Product, StockMovement"]
+  service --> out["port.out<br/>repositórios e transação"]
+  persistence["adapter.out.persistence<br/>JPA + PostgreSQL"] --> out
+```
 
-Esta refatoração estrutura a base para os casos de uso definidos em [ARQUITETURA.md](ARQUITETURA.md), mas ainda não implementa multi-depósito, reservas, transferência, inventário, custeio, autenticação ou integração com compras/vendas. O saldo ainda é global por produto; migrá-lo para posições por depósito requer migração de banco planejada antes de ativar esses fluxos.
+| Camada | Responsabilidade |
+|---|---|
+| `domain` | Regras de negócio puras: saldo nunca negativo, motivo compatível com o tipo, movimento imutável |
+| `application.port.in` / `service` | Casos de uso: cadastrar produto, registrar movimento, montar o painel |
+| `application.port.out` | Contratos de persistência e de transação que a aplicação exige |
+| `adapter.in.web` | Formulários, endpoints e modelos de apresentação |
+| `adapter.out.persistence` | Spring Data JPA, mapeamento e implementação da transação |
+
+## Decisões técnicas
+
+- **Saldo e movimento na mesma transação**, com a transação exposta como porta (`TransactionBoundary`) para o caso de uso não depender do Spring.
+- **Bloqueio da linha do produto na saída** (`SELECT … FOR UPDATE`). Sem ele, saídas simultâneas liam o mesmo saldo: num teste com 20 saídas paralelas sobre 5 unidades, todas eram aceitas. Com o bloqueio, só 5 passam e o saldo termina em zero. O teste está em `EstoquePostgresIntegrationTest`.
+- **Esquema versionado pelo Flyway** (`db/migration`). O Hibernate só valida as entidades contra o banco, nunca altera o esquema sozinho.
+- **Regras também no banco**: SKU único sem diferenciar maiúsculas, saldo e quantidade não negativos e tipo de movimento válido.
+- **Movimentos imutáveis**: correção é feita por um novo lançamento, nunca editando o histórico.
 
 ## Executar
 
-Com JDK 17+ e Maven 3.9+: `mvn spring-boot:run`, depois acesse http://localhost:8081. O banco local fica em `data/estoque.mv.db`.
+Pré-requisitos: JDK 17+, Maven 3.9+ e Docker.
 
-API inicial: `GET /api/produtos` e `GET /api/movimentos`.
+```bash
+mvn spring-boot:run
+```
+
+O `compose.yaml` sobe o PostgreSQL automaticamente. A aplicação fica em http://localhost:8081.
+
+Para usar outro banco, informe `ESTOQUE_DB_URL`, `ESTOQUE_DB_USER` e `ESTOQUE_DB_PASSWORD`.
+
+API: `GET /api/produtos` e `GET /api/movimentos`.
+
+## Testes
+
+```bash
+mvn verify
+```
+
+- **Domínio:** regras de saldo, quantidade e combinação de tipo com motivo.
+- **Caso de uso:** testado com adaptadores em memória, sem Spring nem banco.
+- **Integração:** a aplicação completa contra um PostgreSQL real (Testcontainers), incluindo a concorrência de saídas.
+
+O GitHub Actions roda tudo a cada push.
+
+## Próximos passos
+
+O desenho completo, com multidepósito, reservas, transferências, inventário cíclico, custeio e permissões, está em [ARQUITETURA.md](ARQUITETURA.md). Hoje o saldo é global por produto; a migração para posições por depósito é a próxima etapa.

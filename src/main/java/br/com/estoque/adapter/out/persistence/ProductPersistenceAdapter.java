@@ -3,6 +3,7 @@ import br.com.estoque.application.port.out.ProductRepositoryPort; import br.com.
 @Repository class ProductPersistenceAdapter implements ProductRepositoryPort {
   private final SpringDataProductRepository repository; ProductPersistenceAdapter(SpringDataProductRepository repository){this.repository=repository;}
   @Override public Optional<Product> findById(Long id){return repository.findById(id).map(ProductPersistenceAdapter::toDomain);}
+  @Override public Optional<Product> findByIdForUpdate(Long id){return repository.findByIdForUpdate(id).map(ProductPersistenceAdapter::toDomain);}
   @Override public List<Product> findAll(){return repository.findAll().stream().map(ProductPersistenceAdapter::toDomain).toList();}
   @Override public Product save(Product p){return toDomain(repository.save(new ProductJpaEntity(p.id(),p.sku(),p.name(),p.category(),p.unit(),p.stockOnHand(),p.minimumStock(),p.active())));}
   @Override public boolean existsBySku(String sku){return repository.existsBySkuIgnoreCase(sku);}
