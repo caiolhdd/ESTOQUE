@@ -1,66 +1,66 @@
-# Armazém: gestão de estoque
+# Armazém: inventory management
 
 [![CI](https://github.com/caiolhdd/ESTOQUE/actions/workflows/ci.yml/badge.svg)](https://github.com/caiolhdd/ESTOQUE/actions/workflows/ci.yml)
 
-Aplicação web de controle de estoque: cadastro de produtos, entradas e saídas com motivo e responsável, saldo atualizado na mesma transação e alerta de estoque mínimo.
+Web application for inventory control: product records, stock in and out with a reason and a person responsible, a balance updated in the same transaction, and low-stock alerts. The interface and the code use Portuguese names.
 
 **Java 17 · Spring Boot 3 · PostgreSQL · Flyway · Thymeleaf · JUnit 5 · Testcontainers · GitHub Actions**
 
-## Arquitetura
+## Architecture
 
-Arquitetura hexagonal (portas e adaptadores): o domínio não conhece Spring nem JPA, e os casos de uso dependem só de interfaces.
+Hexagonal architecture (ports and adapters): the domain knows nothing about Spring or JPA, and the use cases depend only on interfaces.
 
 ```mermaid
 flowchart LR
-  web["adapter.in.web<br/>controller e telas"] --> in["port.in<br/>casos de uso"]
+  web["adapter.in.web<br/>controller and views"] --> in["port.in<br/>use cases"]
   in --> service["application.service"]
   service --> domain["domain<br/>Product, StockMovement"]
-  service --> out["port.out<br/>repositórios e transação"]
+  service --> out["port.out<br/>repositories and transaction"]
   persistence["adapter.out.persistence<br/>JPA + PostgreSQL"] --> out
 ```
 
-| Camada | Responsabilidade |
+| Layer | Responsibility |
 |---|---|
-| `domain` | Regras de negócio puras: saldo nunca negativo, motivo compatível com o tipo, movimento imutável |
-| `application.port.in` / `service` | Casos de uso: cadastrar produto, registrar movimento, montar o painel |
-| `application.port.out` | Contratos de persistência e de transação que a aplicação exige |
-| `adapter.in.web` | Formulários, endpoints e modelos de apresentação |
-| `adapter.out.persistence` | Spring Data JPA, mapeamento e implementação da transação |
+| `domain` | Pure business rules: the balance is never negative, the reason matches the movement type, movements are immutable |
+| `application.port.in` / `service` | Use cases: register a product, record a movement, build the dashboard |
+| `application.port.out` | Persistence and transaction contracts the application requires |
+| `adapter.in.web` | Forms, endpoints and presentation models |
+| `adapter.out.persistence` | Spring Data JPA, mapping and the transaction implementation |
 
-## Decisões técnicas
+## Technical decisions
 
-- **Saldo e movimento na mesma transação**, com a transação exposta como porta (`TransactionBoundary`) para o caso de uso não depender do Spring.
-- **Bloqueio da linha do produto na saída** (`SELECT … FOR UPDATE`). Sem ele, saídas simultâneas liam o mesmo saldo: num teste com 20 saídas paralelas sobre 5 unidades, todas eram aceitas. Com o bloqueio, só 5 passam e o saldo termina em zero. O teste está em `EstoquePostgresIntegrationTest`.
-- **Esquema versionado pelo Flyway** (`db/migration`). O Hibernate só valida as entidades contra o banco, nunca altera o esquema sozinho.
-- **Regras também no banco**: SKU único sem diferenciar maiúsculas, saldo e quantidade não negativos e tipo de movimento válido.
-- **Movimentos imutáveis**: correção é feita por um novo lançamento, nunca editando o histórico.
+- **Balance and movement in the same transaction**, with the transaction exposed as a port (`TransactionBoundary`) so the use case doesn't depend on Spring.
+- **The product row is locked during a withdrawal** (`SELECT … FOR UPDATE`). Without the lock, simultaneous withdrawals read the same balance: in a test with 20 parallel withdrawals and only 5 units in stock, all of them were accepted. With it, only 5 go through and the balance ends at zero. The test is in `EstoquePostgresIntegrationTest`.
+- **Schema versioned with Flyway** (`db/migration`). Hibernate only validates the entities against the database and never changes the schema.
+- **Rules in the database too**: unique SKU regardless of case, non-negative balance and quantity, and a valid movement type.
+- **Immutable movements**: a correction is a new entry, never an edit to the history.
 
-## Executar
+## Run
 
-Pré-requisitos: JDK 17+, Maven 3.9+ e Docker.
+You need JDK 17+, Maven 3.9+ and Docker.
 
 ```bash
 mvn spring-boot:run
 ```
 
-O `compose.yaml` sobe o PostgreSQL automaticamente. A aplicação fica em http://localhost:8081.
+`compose.yaml` starts PostgreSQL automatically. The application runs at http://localhost:8081.
 
-Para usar outro banco, informe `ESTOQUE_DB_URL`, `ESTOQUE_DB_USER` e `ESTOQUE_DB_PASSWORD`.
+To use another database, set `ESTOQUE_DB_URL`, `ESTOQUE_DB_USER` and `ESTOQUE_DB_PASSWORD`.
 
-API: `GET /api/produtos` e `GET /api/movimentos`.
+API: `GET /api/produtos` (products) and `GET /api/movimentos` (movements).
 
-## Testes
+## Tests
 
 ```bash
 mvn verify
 ```
 
-- **Domínio:** regras de saldo, quantidade e combinação de tipo com motivo.
-- **Caso de uso:** testado com adaptadores em memória, sem Spring nem banco.
-- **Integração:** a aplicação completa contra um PostgreSQL real (Testcontainers), incluindo a concorrência de saídas.
+- **Domain:** rules for balance, quantity and the combination of type and reason.
+- **Use case:** tested with in-memory adapters, without Spring or a database.
+- **Integration:** the whole application against a real PostgreSQL (Testcontainers), including concurrent withdrawals.
 
-O GitHub Actions roda tudo a cada push.
+GitHub Actions runs everything on every push.
 
-## Próximos passos
+## Next steps
 
-O desenho completo, com multidepósito, reservas, transferências, inventário cíclico, custeio e permissões, está em [ARQUITETURA.md](ARQUITETURA.md). Hoje o saldo é global por produto; a migração para posições por depósito é a próxima etapa.
+The full design, with multiple warehouses, reservations, transfers, cycle counts, costing and permissions, is in [ARQUITETURA.md](ARQUITETURA.md) (in Portuguese). Today the balance is per product; moving to a balance per warehouse is the next step.
